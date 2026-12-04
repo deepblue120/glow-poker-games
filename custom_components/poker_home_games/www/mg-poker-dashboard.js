@@ -12,9 +12,16 @@
  *   # standard_einsatz: 20
  *   # ich: Marco                  (blendet die Seite „Meine Spiele“ ein)
  *   # ich_titel: Meine Spiele
+ *   # termine:                    (nächste Termine aus den HA-Kalendern; false = ausblenden)
+ *   #   kalender: calendar.familie  (optional, sonst alle Kalender)
+ *   #   anzahl: 3
+ *   #   tage: 120
+ *   #   titel:                      (Terminname -> Anzeige; längster passender Anfang gewinnt)
+ *   #     Pokern: Pokerrunde
+ *   #     Pokern UT: Home Game
  */
 (() => {
-  const VERSION = "1.12.0";
+  const VERSION = "1.13.0";
   const TAG = "mg-poker-dashboard";
 
   const DEFAULTS = {
@@ -23,6 +30,7 @@
     standard_einsatz: 20,
     ich: null,
     ich_titel: "Meine Spiele",
+    termine: {},
   };
 
   // Farben wie im Glow-Dashboard
@@ -279,6 +287,17 @@
     .zd span { font-size:11.5px; color:${C.muted}; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
     .zh { font-size:11.5px; color:${C.muted}; white-space:nowrap; }
     .zstand { font-size:12.5px; color:${C.muted}; align-self:center; }
+    .tliste { display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:10px; }
+    .termin { background:${C.tile}; border:1px solid ${C.tileBorder}; border-left:3px solid var(--tf); border-radius:0 12px 12px 0; padding:8px 12px; min-width:0; }
+    .termin.bald { background:linear-gradient(160deg, color-mix(in srgb, var(--tf) 16%, transparent), transparent 75%); border-color:color-mix(in srgb, var(--tf) 55%, transparent); border-left-color:var(--tf); }
+    .termin .tz { display:flex; justify-content:space-between; align-items:baseline; gap:8px; }
+    .termin .td { font-size:16px; font-weight:700; white-space:nowrap; }
+    .termin .tb { font-size:11.5px; color:${C.muted}; white-space:nowrap; }
+    .termin.bald .tb { color:var(--tf); font-weight:700; }
+    .termin .tu { font-size:12.5px; color:${C.muted}; margin-top:1px; }
+    .seite-uebersicht .termin .tu { font-size:12px; }
+    .termin .ta { display:flex; gap:8px; align-items:center; margin-top:6px; min-width:0; }
+    .termin .to { font-size:12px; color:${C.muted}; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; min-width:0; }
     .hint { font-size:12.5px; color:${C.muted}; margin-top:6px; min-height:16px; }
     .hint b { color:${C.gold}; font-weight:600; }
     .segs { display:inline-flex; gap:4px; align-items:center; flex-wrap:wrap; justify-content:flex-end; text-transform:none; letter-spacing:0; }
@@ -365,6 +384,17 @@
       .seite-uebersicht .fillbody { flex:1; overflow:auto; }
       .seite-uebersicht .chartbox { height:auto; overflow:hidden; }
       .seite-uebersicht .paar { gap:14px; flex:1.5; min-height:0; }
+      .seite-uebersicht .termine { flex:none; display:flex; align-items:center; gap:14px; padding:8px 12px 8px 18px; }
+      .seite-uebersicht .termine .h { margin:0; flex:none; font-size:11px; line-height:1.25; width:76px; display:block; }
+      .seite-uebersicht .termine .h small { display:none; }
+      .seite-uebersicht .tliste { flex:1; min-width:0; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); grid-auto-rows:0; grid-template-rows:auto; row-gap:0; overflow:hidden; gap:0 8px; }
+      .seite-uebersicht .termin { display:flex; align-items:center; gap:8px; padding:6px 10px; min-width:0; }
+      .seite-uebersicht .termin .tz { display:contents; }
+      .seite-uebersicht .termin .td { font-size:14px; order:1; }
+      .seite-uebersicht .termin .tu { order:2; margin:0; white-space:nowrap; }
+      .seite-uebersicht .termin .ta { order:3; margin:0; flex:1; min-width:0; }
+      .seite-uebersicht .termin .ta .art { font-size:11px; padding:1px 6px; }
+      .seite-uebersicht .termin .tb { order:4; margin-left:auto; }
       .seite-uebersicht .col:last-child > .fill { flex:1; }
       .seite-uebersicht .paar > .card { display:flex; flex-direction:column; min-height:0; overflow:auto; }
       .seite-uebersicht .paar > .card > * { flex-shrink:0; }
@@ -394,6 +424,9 @@
 
     /* niedrige Fenster (Laptop): weiter verdichten */
     @media (min-width: 1100px) and (min-height: 640px) and (max-height: 900px) {
+      .seite-uebersicht .termine { padding-top:6px; padding-bottom:6px; }
+      .seite-uebersicht .termin { padding:4px 9px; }
+      .seite-uebersicht .termin .to { display:none; }
       .seite-uebersicht .rs { display:none; }
       .seite-uebersicht .row { padding:6px 0; }
       .seite-uebersicht .meta .ts { display:none; }
@@ -410,6 +443,11 @@
       .seite-uebersicht .tile.rk .tv { font-size:15px; }
       .seite-uebersicht .tile.rk .tl { font-size:10px; }
       .seite-uebersicht .tile.rk .ts { font-size:11px; }
+    }
+    /* sehr niedrige Fenster: Verlauf gibt mehr Höhe ab */
+    @media (min-width: 1100px) and (min-height: 640px) and (max-height: 720px) {
+      .seite-uebersicht .paar { flex:3.2; }
+      .seite-uebersicht .paar .ltab td { padding:2px 6px; }
     }
     @media (max-width: 1280px) { .hinweis { display:none; } }
     @media (max-width: 1099px) {
@@ -511,6 +549,91 @@
         this._sig = sig;
         this._renderMain();
       }
+      if (this._termineAn() && !this._laedtT && Date.now() - (this._termineZeit || 0) > 15 * 60 * 1000) this._ladeTermine();
+    }
+
+    // ------------------------------------------------------------ Termine aus Kalender
+    _termineCfg() {
+      const t = this._config.termine;
+      if (t === false) return null;
+      const c = typeof t === "object" && t ? t : {};
+      const titel = c.titel && typeof c.titel === "object" ? c.titel : { "Pokern": "Pokerrunde", "Pokern UT": "Home Game" };
+      const kal = c.kalender ? (Array.isArray(c.kalender) ? c.kalender : [c.kalender]) : null;
+      return { kalender: kal, anzahl: Math.max(1, Math.min(6, +c.anzahl || 3)), tage: Math.max(1, +c.tage || 120), titel };
+    }
+
+    _termineAn() { return !!this._termineCfg() && this._hass && typeof this._hass.callApi === "function"; }
+
+    _termineArt(summary, titel) {
+      const s = String(summary || "").trim().toLowerCase();
+      let best = null;
+      Object.entries(titel).forEach(([k, v]) => {
+        const kk = String(k).trim().toLowerCase();
+        if (!kk) return;
+        const passt = s === kk || s.startsWith(kk + " ") || s.startsWith(kk + ":") || s.startsWith(kk + "-");
+        if (passt && (!best || kk.length > best[0].length)) best = [kk, v];
+      });
+      return best ? best[1] : null;
+    }
+
+    async _ladeTermine() {
+      const cfg = this._termineCfg();
+      if (!cfg) return;
+      this._laedtT = true;
+      this._termineZeit = Date.now();
+      try {
+        const jetzt = new Date();
+        const von = new Date(jetzt.getTime() - 12 * 3600 * 1000).toISOString();
+        const bis = new Date(jetzt.getTime() + cfg.tage * 86400000).toISOString();
+        let ids = cfg.kalender;
+        if (!ids) {
+          const liste = await this._hass.callApi("GET", "calendars");
+          ids = (liste || []).map((k) => k.entity_id);
+        }
+        const alle = [];
+        for (const id of ids) {
+          try {
+            const ev = await this._hass.callApi("GET", `calendars/${id}?start=${encodeURIComponent(von)}&end=${encodeURIComponent(bis)}`);
+            (ev || []).forEach((e) => {
+              const art = this._termineArt(e.summary, cfg.titel);
+              if (!art) return;
+              const ganz = !(e.start && e.start.dateTime);
+              const start = ganz ? new Date((e.start && e.start.date) + "T00:00:00") : new Date(e.start.dateTime);
+              const ende = e.end ? (e.end.dateTime ? new Date(e.end.dateTime) : new Date(e.end.date + "T00:00:00")) : start;
+              if (ende < jetzt && !(ganz && ende.getTime() === start.getTime())) return;
+              alle.push({ art, titel: e.summary || "", ort: e.location || "", start, ende, ganz, uid: e.uid || `${id}|${e.summary}|${start.toISOString()}` });
+            });
+          } catch (err) { /* ein Kalender ohne Zugriff stört die anderen nicht */ }
+        }
+        const gesehen = new Set();
+        this._termine = alle.sort((a, b) => a.start - b.start)
+          .filter((t) => (gesehen.has(t.uid + t.start) ? false : gesehen.add(t.uid + t.start)))
+          .slice(0, cfg.anzahl);
+      } catch (err) {
+        this._termine = [];
+      }
+      this._laedtT = false;
+      if (this._seite === "uebersicht") this._renderMain();
+    }
+
+    _termineHtml() {
+      if (!this._termineCfg() || !this._termine || !this._termine.length) return "";
+      const ARTF = { "pokerrunde": C.gold, "home game": C.cyan, [String(this._config.title).toLowerCase()]: C.gold };
+      const heute0 = new Date(); heute0.setHours(0, 0, 0, 0);
+      const kacheln = this._termine.map((t) => {
+        const d0 = new Date(t.start); d0.setHours(0, 0, 0, 0);
+        const tage = Math.round((d0 - heute0) / 86400000);
+        const bis = tage <= 0 ? (t.start <= new Date() && !t.ganz ? "läuft" : "heute") : tage === 1 ? "morgen" : `in ${tage} Tagen`;
+        const farbe = ARTF[String(t.art).toLowerCase()] || C.violet;
+        const datum = `${WT[t.start.getDay()]} ${String(t.start.getDate()).padStart(2, "0")}.${String(t.start.getMonth() + 1).padStart(2, "0")}.`;
+        const zeit = t.ganz ? "ganztägig" : `${String(t.start.getHours()).padStart(2, "0")}:${String(t.start.getMinutes()).padStart(2, "0")} Uhr`;
+        return `<div class="termin ${tage <= 1 ? "bald" : ""}" style="--tf:${farbe}">
+          <div class="tz"><span class="td">${datum}</span><span class="tb">${bis}</span></div>
+          <div class="tu">${zeit}</div>
+          <div class="ta"><span class="art" style="color:${farbe};border-color:${farbe}66;background:${farbe}14">${esc(t.art)}</span>${t.ort ? `<span class="to">${esc(t.ort)}</span>` : ""}</div>
+        </div>`.replace('<div class="termin', `<div title="${esc([t.titel, t.ort].filter(Boolean).join(" · "))}" class="termin`);
+      }).join("");
+      return `<div class="card termine"><div class="h">Nächste Termine <small>aus dem Kalender</small></div><div class="tliste">${kacheln}</div></div>`;
     }
 
     // ------------------------------------------------------------ Daten
@@ -607,6 +730,7 @@
             <div class="card fill">${this._tabelleKopf(d)}<div class="fillbody">${this._tabelle(d)}</div></div>
           </div>
           <div class="col">
+            ${this._termineHtml()}
             <div class="card fill"><div class="h">Verlauf <small>Kontostand über alle Spieltage</small></div><div class="fillbody chartbox" id="chartbox"></div></div>
             <div class="paar">
               <div class="card">${this._letzter(d)}</div>
