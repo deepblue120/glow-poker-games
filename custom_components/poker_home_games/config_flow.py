@@ -184,12 +184,10 @@ class PokerOptionsFlow(OptionsFlow):
             ergebnisse: list[tuple[str, float, float]] = []
             for pid, name in namen.items():
                 einsatz = float(user_input.get(f"{name} – Einsatz") or 0)
-                gewinn = float(user_input.get(f"{name} – Gewinn") or 0)
+                endstand = float(user_input.get(f"{name} – Endstand") or 0)
                 if einsatz <= 0:
                     errors[f"{name} – Einsatz"] = "einsatz_fehlt"
-                elif gewinn < -einsatz:
-                    errors[f"{name} – Gewinn"] = "verlust_zu_hoch"
-                ergebnisse.append((pid, einsatz, gewinn))
+                ergebnisse.append((pid, einsatz, round(endstand - einsatz, 2)))
             summe = round(sum(e[2] for e in ergebnisse), 2)
             if (
                 not errors
@@ -215,11 +213,11 @@ class PokerOptionsFlow(OptionsFlow):
         felder: dict[Any, Any] = {}
         for name in namen.values():
             felder[vol.Required(f"{name} – Einsatz")] = _betrag(0)
-            felder[vol.Required(f"{name} – Gewinn")] = _betrag(-10000)
+            felder[vol.Required(f"{name} – Endstand")] = _betrag(0)
         felder[vol.Optional("trotzdem_speichern")] = BooleanSelector()
         vorschlag = user_input or {
             **{f"{n} – Einsatz": STANDARD_EINSATZ for n in namen.values()},
-            **{f"{n} – Gewinn": 0 for n in namen.values()},
+            **{f"{n} – Endstand": 0 for n in namen.values()},
         }
         return self.async_show_form(
             step_id="ergebnisse",

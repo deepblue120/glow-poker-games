@@ -47,7 +47,7 @@
       },
       "ergebnisse": {
         "title": "Ergebnisse vom {datum} (2/2)",
-        "description": "Einsatz = gesamter Buy-in inklusive Rebuys. Gewinn = Endstand minus Einsatz, Verluste negativ eintragen. Die Gewinne aller Spieler sollten zusammen 0 ergeben.",
+        "description": "Einsatz = gesamter Buy-in inklusive Rebuys, Endstand = ausgezahlter Betrag am Ende (0, wenn alles verloren). Der Gewinn wird daraus berechnet. Einsätze und Endstände sollten zusammen gleich hoch sein.",
         "data": {
           "trotzdem_speichern": "Trotzdem speichern, obwohl die Summe nicht 0 ist"
         }
@@ -77,7 +77,7 @@
       "keine_auswahl": "Mindestens einen Spieler auswählen.",
       "einsatz_fehlt": "Der Einsatz muss größer als 0 sein.",
       "verlust_zu_hoch": "Der Verlust kann nicht größer als der Einsatz sein.",
-      "summe_nicht_null": "Die Gewinne ergeben zusammen {summe} € statt 0 €. Bitte prüfen oder „Trotzdem speichern“ anhaken.",
+      "summe_nicht_null": "Endstände und Einsätze weichen um {summe} € voneinander ab. Bitte prüfen oder „Trotzdem speichern“ anhaken.",
       "name_leer": "Bitte einen Namen eingeben.",
       "name_vorhanden": "Diesen Spieler gibt es schon.",
       "nicht_bestaetigt": "Bitte bestätigen."

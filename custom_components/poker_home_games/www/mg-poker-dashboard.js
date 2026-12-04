@@ -14,7 +14,7 @@
  *   # ich_titel: Meine Spiele
  */
 (() => {
-  const VERSION = "1.11.0";
+  const VERSION = "1.12.0";
   const TAG = "mg-poker-dashboard";
 
   const DEFAULTS = {
@@ -86,6 +86,12 @@
       if (h > 0 && h <= 36) return `<b>Ende am ${tagKurz(endeDatum)}${endeDatum.slice(0, 4)}</b> · Dauer ${h.toLocaleString("de-DE", { maximumFractionDigits: 1 })} h`;
     }
     return `<b>${n} Tage</b> · für die Spieldauer Tagesergebnisse mit Uhrzeiten eintragen`;
+  };
+  // Gewinn aus eingegebenem Einsatz und Endstand (leerer Endstand = 0, also alles verloren)
+  const gewinnAus = (w) => {
+    const e = parse(w && w.e), st = parse(w && w.s);
+    if (!(e > 0) || Number.isNaN(st)) return null;
+    return Math.round(((st ?? 0) - e) * 100) / 100;
   };
   const heute = () => {
     const d = new Date();
@@ -199,7 +205,9 @@
     .chip { font:inherit; cursor:pointer; border-radius:12px; padding:8px 13px; font-size:14px; font-weight:600; color:${C.muted};
       background:${C.tile}; border:1px solid ${C.tileBorder}; }
     .chip.an { color:${C.gold}; border-color:${C.gold}aa; background:linear-gradient(160deg, ${C.gold}30, ${C.gold}08); }
-    .eing { display:grid; grid-template-columns:minmax(80px,1fr) 110px 150px; gap:8px 10px; align-items:center; }
+    .eing { display:grid; grid-template-columns:minmax(80px,1fr) 110px 110px 96px; gap:8px 10px; align-items:center; }
+    .eing .kh.r, .eing .gz { text-align:right; }
+    .eing .gz { font-weight:700; font-size:14px; font-variant-numeric:tabular-nums; white-space:nowrap; color:${C.muted}; }
     .eing .kh { font-size:11px; color:${C.muted}; text-transform:uppercase; letter-spacing:1px; }
     .eing .nm { font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
     .gw { display:flex; gap:6px; }
@@ -429,7 +437,8 @@
       .zh { display:none; }
       .rekorde.r3 { grid-template-columns:repeat(2,minmax(0,1fr)); }
       .grid.ich .chartbox { height:240px; }
-      .eing { grid-template-columns:minmax(60px,1fr) 84px 128px; }
+      .eing { grid-template-columns:minmax(56px,1fr) 74px 74px 76px; gap:8px 6px; }
+      .eing .gz { font-size:12.5px; }
       .meta { grid-template-columns:repeat(2,minmax(0,1fr)); }
       .flab { width:100%; }
       .tbl .hm { display:none; }
@@ -1590,12 +1599,12 @@
       }
       const alsText = (v) => String(Math.round(v * 100) / 100).replace(".", ",");
       const werte = {};
-      liste.forEach((s) => (werte[s.id] = { e: String(this._config.standard_einsatz), g: "" }));
-      if (tag) tag.ergebnisse.forEach((e) => (werte[e.spieler] = { e: alsText(e.einsatz), g: e.gewinn ? alsText(e.gewinn) : "" }));
+      liste.forEach((s) => (werte[s.id] = { e: String(this._config.standard_einsatz), s: "" }));
+      if (tag) tag.ergebnisse.forEach((e) => (werte[e.spieler] = { e: alsText(e.einsatz), s: alsText(e.endstand) }));
       const tage = {};
       (tag && tag.tage || []).forEach((t) => {
         const w = {};
-        t.ergebnisse.forEach((e) => (w[e.spieler] = { e: alsText(e.einsatz), g: e.gewinn ? alsText(e.gewinn) : "" }));
+        t.ergebnisse.forEach((e) => (w[e.spieler] = { e: alsText(e.einsatz), s: alsText(e.endstand) }));
         tage[t.datum] = { beginn: t.beginn || "", ende: t.ende || "", werte: w };
       });
       const basis = tag
@@ -1617,7 +1626,7 @@
     _tagDaten(iso) {
       const f = this._form;
       const t = (f.tage[iso] = f.tage[iso] || { beginn: "", ende: "", werte: {} });
-      f.alle.forEach((s) => (t.werte[s.id] = t.werte[s.id] || { e: "", g: "" }));
+      f.alle.forEach((s) => (t.werte[s.id] = t.werte[s.id] || { e: "", s: "" }));
       return t;
     }
 
@@ -1630,10 +1639,10 @@
         f.sel.forEach((id) => {
           const w = t.werte[id];
           if (!w) return;
-          const e = parse(w.e), g = parse(w.g);
+          const e = parse(w.e), g = gewinnAus(w);
           if (!(e > 0)) return;
           const x = (sum[id] = sum[id] || { e: 0, g: 0, n: 0 });
-          x.e += e; x.g += Number.isNaN(g) || g == null ? 0 : g; x.n++;
+          x.e += e; x.g += g ?? 0; x.n++;
         });
       });
       return sum;
@@ -1653,16 +1662,20 @@
       if (f.tageModus && !tageL.includes(f.aktTag) && f.aktTag !== "gesamt") f.aktTag = tageL[0];
       const chips = f.alle.map((s) => `<button class="chip ${f.sel.has(s.id) ? "an" : ""}" data-chip="${esc(s.id)}" aria-pressed="${f.sel.has(s.id)}">${esc(s.name)}</button>`).join("");
       const gew = f.alle.filter((s) => f.sel.has(s.id));
+      const gewinnZelle = (w) => {
+        const g = gewinnAus(w);
+        return g == null ? "–" : `<span style="color:${vz(g)}">${eur(g)}</span>`;
+      };
       const pmZeile = (s, w, de, dg, phE) => `
         <div class="nm">${esc(s.name)}</div>
         <input inputmode="decimal" ${de}="${esc(s.id)}" value="${esc(w.e)}" placeholder="${phE}" aria-label="Einsatz ${esc(s.name)}">
-        <div class="gw"><button class="pm" data-pm="${esc(s.id)}" aria-label="Vorzeichen umschalten">±</button>
-        <input inputmode="decimal" ${dg}="${esc(s.id)}" value="${esc(w.g)}" placeholder="0" aria-label="Gewinn ${esc(s.name)}"></div>`;
+        <input inputmode="decimal" ${dg}="${esc(s.id)}" value="${esc(w.s)}" placeholder="0" aria-label="Endstand ${esc(s.name)}">
+        <div class="gz" data-gz="${esc(s.id)}">${gewinnZelle(w)}</div>`;
 
       let ergebnisHtml = "";
       if (f.sel.size && !f.tageModus) {
         ergebnisHtml = `<div class="sec"><span>Ergebnisse</span></div>
-          <div class="eing"><div class="kh">Spieler</div><div class="kh">Einsatz €</div><div class="kh">Gewinn €</div>${gew.map((s) => pmZeile(s, f.werte[s.id], "data-e", "data-g", "")).join("")}</div>`;
+          <div class="eing"><div class="kh">Spieler</div><div class="kh">Einsatz</div><div class="kh">Endstand</div><div class="kh r">Gewinn</div>${gew.map((s) => pmZeile(s, f.werte[s.id], "data-e", "data-s", "")).join("")}</div>`;
       } else if (f.sel.size && f.tageModus) {
         const tabs = tageL.map((iso) => {
           const t = f.tage[iso];
@@ -1673,8 +1686,8 @@
         if (f.aktTag === "gesamt") {
           const sum = this._tagesSummen();
           const zeilen = gew.filter((s) => sum[s.id]).map((s) => `<tr><td class="links n">${esc(s.name)}</td><td class="num">${sum[s.id].n}</td>
-            <td class="num ein">${zahl(sum[s.id].e, 2)}</td><td class="num g" style="color:${vz(sum[s.id].g)}">${eur(sum[s.id].g)}</td></tr>`).join("");
-          inhalt = zeilen ? `<table class="ltab"><thead><tr><th class="links">Spieler</th><th class="num">Tage</th><th class="num">Einsatz</th><th class="num">Gewinn</th></tr></thead><tbody>${zeilen}</tbody></table>`
+            <td class="num ein">${zahl(sum[s.id].e, 2)}</td><td class="num ein">${zahl(sum[s.id].e + sum[s.id].g, 2)}</td><td class="num g" style="color:${vz(sum[s.id].g)}">${eur(sum[s.id].g)}</td></tr>`).join("");
+          inhalt = zeilen ? `<table class="ltab"><thead><tr><th class="links">Spieler</th><th class="num">Tage</th><th class="num">Einsatz</th><th class="num">Endstand</th><th class="num">Gewinn</th></tr></thead><tbody>${zeilen}</tbody></table>`
             : `<div class="leer">Noch keine Tagesergebnisse eingetragen.</div>`;
         } else {
           const t = this._tagDaten(f.aktTag);
@@ -1683,8 +1696,8 @@
               <label class="fl">Ende<input type="time" id="t-ende" value="${t.ende}"></label>
             </div>
             <div class="hint" id="t-mn">${mitternachtHinweis(f.aktTag, t.beginn, t.ende)}</div>
-            <div class="eing" style="margin-top:8px"><div class="kh">Spieler</div><div class="kh">Einsatz €</div><div class="kh">Gewinn €</div>
-              ${gew.map((s) => pmZeile(s, t.werte[s.id], "data-te", "data-tg", "nicht dabei")).join("")}</div>`;
+            <div class="eing" style="margin-top:8px"><div class="kh">Spieler</div><div class="kh">Einsatz</div><div class="kh">Endstand</div><div class="kh r">Gewinn</div>
+              ${gew.map((s) => pmZeile(s, t.werte[s.id], "data-te", "data-ts", "nicht dabei")).join("")}</div>`;
         }
         ergebnisHtml = `<div class="sec"><span>Tagesergebnisse</span><span>leer = an dem Tag nicht gespielt</span></div>
           <div class="chips tagtabs">${tabs}</div><div class="tagbox">${inhalt}</div>`;
@@ -1694,7 +1707,7 @@
         <div class="overlay" id="ov">
           <div class="dlg ${f.tageModus ? "breit" : ""}" role="dialog" aria-modal="true" aria-labelledby="dt">
             <h2 id="dt">${f.id ? "Spieltag bearbeiten" : "Spieltag eintragen"}</h2>
-            <div class="sub">Gewinn = Endstand minus Einsatz. Verluste mit ± negativ machen.</div>
+            <div class="sub">Einsatz (inkl. Rebuys) und Endstand eintragen – der Gewinn wird berechnet. Endstand leer = 0.</div>
             <div class="f5 ${f.tageModus ? "ohnezeit" : ""}">
               <label class="fl">Datum<input type="date" id="f-datum" value="${f.datum}"></label>
               <label class="fl"><span>Enddatum <span class="opt">optional</span></span><input type="date" id="f-endedatum" value="${f.ende_datum}" min="${f.datum}"></label>
@@ -1749,25 +1762,20 @@
         this._renderForm();
       }));
       this._modal.querySelectorAll("[data-tag]").forEach((b) => b.addEventListener("click", () => { f.aktTag = b.dataset.tag; this._renderForm(); }));
-      this._modal.querySelectorAll("[data-e]").forEach((i) => i.addEventListener("input", () => { f.werte[i.dataset.e].e = i.value; this._summe(); }));
-      this._modal.querySelectorAll("[data-g]").forEach((i) => i.addEventListener("input", () => { f.werte[i.dataset.g].g = i.value; this._summe(); }));
+      const zeigeGewinn = (id, w) => {
+        const z = this._modal.querySelector(`[data-gz="${CSS.escape(id)}"]`);
+        if (z) z.innerHTML = gewinnZelle(w);
+      };
+      this._modal.querySelectorAll("[data-e]").forEach((i) => i.addEventListener("input", () => { f.werte[i.dataset.e].e = i.value; zeigeGewinn(i.dataset.e, f.werte[i.dataset.e]); this._summe(); }));
+      this._modal.querySelectorAll("[data-s]").forEach((i) => i.addEventListener("input", () => { f.werte[i.dataset.s].s = i.value; zeigeGewinn(i.dataset.s, f.werte[i.dataset.s]); this._summe(); }));
       if (f.tageModus && f.aktTag && f.aktTag !== "gesamt") {
         const t = this._tagDaten(f.aktTag);
-        this._modal.querySelectorAll("[data-te]").forEach((i) => i.addEventListener("input", () => { t.werte[i.dataset.te].e = i.value; this._summe(); }));
-        this._modal.querySelectorAll("[data-tg]").forEach((i) => i.addEventListener("input", () => { t.werte[i.dataset.tg].g = i.value; this._summe(); }));
+        this._modal.querySelectorAll("[data-te]").forEach((i) => i.addEventListener("input", () => { t.werte[i.dataset.te].e = i.value; zeigeGewinn(i.dataset.te, t.werte[i.dataset.te]); this._summe(); }));
+        this._modal.querySelectorAll("[data-ts]").forEach((i) => i.addEventListener("input", () => { t.werte[i.dataset.ts].s = i.value; zeigeGewinn(i.dataset.ts, t.werte[i.dataset.ts]); this._summe(); }));
         const tmn = () => ($("#t-mn").innerHTML = mitternachtHinweis(f.aktTag, t.beginn, t.ende));
         $("#t-beginn").addEventListener("input", (ev) => { t.beginn = ev.target.value; tmn(); });
         $("#t-ende").addEventListener("input", (ev) => { t.ende = ev.target.value; tmn(); });
       }
-      this._modal.querySelectorAll("[data-pm]").forEach((b) => b.addEventListener("click", () => {
-        const id = b.dataset.pm;
-        const w = f.tageModus && f.aktTag !== "gesamt" ? this._tagDaten(f.aktTag).werte[id] : f.werte[id];
-        const t = w.g.trim();
-        w.g = t.startsWith("-") ? t.slice(1) : "-" + (t || "");
-        const inp = this._modal.querySelector(f.tageModus ? `[data-tg="${CSS.escape(id)}"]` : `[data-g="${CSS.escape(id)}"]`);
-        if (inp) inp.value = w.g;
-        this._summe();
-      }));
       this._summe();
     }
 
@@ -1783,17 +1791,19 @@
         Object.values(sum).forEach((x) => { summe += x.g; topf += x.e; });
         if (f.aktTag && f.aktTag !== "gesamt" && f.tage[f.aktTag]) {
           let ts = 0;
-          f.sel.forEach((id) => { const w = f.tage[f.aktTag].werte[id]; if (w && parse(w.e) > 0) ts += parse(w.g) || 0; });
+          f.sel.forEach((id) => { const w = f.tage[f.aktTag].werte[id]; if (w && parse(w.e) > 0) ts += gewinnAus(w) ?? 0; });
           ts = Math.round(ts * 100) / 100;
-          tagInfo = ` · ${tagKurz(f.aktTag)}: <span style="color:${Math.abs(ts) < 0.005 ? C.green : C.red}">${eur(ts)}</span>`;
+          tagInfo = ` · ${tagKurz(f.aktTag)}: ${Math.abs(ts) < 0.005 ? `<span style="color:${C.green}">stimmt</span>` : `<span style="color:${C.red}">${eur(ts)}</span>`}`;
         }
       } else {
-        f.sel.forEach((id) => { summe += parse(f.werte[id].g) || 0; topf += parse(f.werte[id].e) || 0; });
+        f.sel.forEach((id) => { const w = f.werte[id]; if (parse(w.e) > 0) { summe += gewinnAus(w) ?? 0; topf += parse(w.e); } });
       }
       summe = Math.round(summe * 100) / 100;
+      topf = Math.round(topf * 100) / 100;
+      const ausgezahlt = Math.round((topf + summe) * 100) / 100;
       const ok = Math.abs(summe) < 0.005;
       box.innerHTML = `<div class="summe ${ok ? "ok" : "nok"}">
-        <div><b>Summe der Gewinne${f.tageModus ? " (gesamt)" : ""}: ${eur(summe)}</b><div style="font-size:12px;color:${C.muted};margin-top:2px">${ok ? `Passt. ${zahl(topf, 2)} € im Topf.` : "Sollte 0 € ergeben – bitte prüfen."}${tagInfo}</div></div>
+        <div><b>${ok ? "Kasse stimmt" : `Endstände ${eur(summe)} ${summe > 0 ? "zu viel" : "zu wenig"}`}${f.tageModus ? " (gesamt)" : ""}</b><div style="font-size:12px;color:${C.muted};margin-top:2px">${zahl(topf, 2)} € eingesetzt · ${zahl(ausgezahlt, 2)} € Endstände${tagInfo}</div></div>
         ${ok ? "" : `<label class="cb"><input type="checkbox" id="ign" ${f.ignorieren ? "checked" : ""}>Trotzdem speichern</label>`}
       </div>`;
       const ign = box.querySelector("#ign");
@@ -1806,13 +1816,13 @@
       if (m) m.textContent = text;
     }
 
-    _pruefeZeile(name, ew, gw, selE, selG) {
-      const e = parse(ew), g = parse(gw) ?? 0;
+    _pruefeZeile(name, ew, sw, selE, selS) {
+      const e = parse(ew), st = parse(sw) ?? 0;
       const mark = (q) => this._modal.querySelector(q)?.classList.add("fehler");
       if (!(e > 0)) { mark(selE); return { fehler: `${name}: Einsatz fehlt.` }; }
-      if (Number.isNaN(g)) { mark(selG); return { fehler: `${name}: Gewinn ist keine Zahl.` }; }
-      if (g < -e) { mark(selG); return { fehler: `${name}: Verlust größer als der Einsatz.` }; }
-      return { e, g };
+      if (Number.isNaN(st)) { mark(selS); return { fehler: `${name}: Endstand ist keine Zahl.` }; }
+      if (st < 0) { mark(selS); return { fehler: `${name}: Endstand kann nicht negativ sein.` }; }
+      return { e, g: Math.round((st - e) * 100) / 100 };
     }
 
     async _speichern() {
@@ -1833,10 +1843,10 @@
           if (!t) continue;
           const erg = [];
           for (const s of gew) {
-            const w = t.werte[s.id] || { e: "", g: "" };
-            const leer = !String(w.e).trim() && !String(w.g).trim();
+            const w = t.werte[s.id] || { e: "", s: "" };
+            const leer = !String(w.e).trim() && !String(w.s).trim();
             if (leer) continue;
-            const r = this._pruefeZeile(`${tagKurz(iso)} ${s.name}`, w.e, w.g, `[data-te="${CSS.escape(s.id)}"]`, `[data-tg="${CSS.escape(s.id)}"]`);
+            const r = this._pruefeZeile(`${tagKurz(iso)} ${s.name}`, w.e, w.s, `[data-te="${CSS.escape(s.id)}"]`, `[data-ts="${CSS.escape(s.id)}"]`);
             if (r.fehler) { f.aktTag !== iso && (f.aktTag = iso, this._renderForm()); return this._zeigeFehler(r.fehler); }
             erg.push({ spieler: s.id, einsatz: r.e, gewinn: r.g });
             summe += r.g;
@@ -1851,7 +1861,7 @@
       } else {
         const ergebnisse = [];
         for (const s of gew) {
-          const r = this._pruefeZeile(s.name, f.werte[s.id].e, f.werte[s.id].g, `[data-e="${CSS.escape(s.id)}"]`, `[data-g="${CSS.escape(s.id)}"]`);
+          const r = this._pruefeZeile(s.name, f.werte[s.id].e, f.werte[s.id].s, `[data-e="${CSS.escape(s.id)}"]`, `[data-s="${CSS.escape(s.id)}"]`);
           if (r.fehler) return this._zeigeFehler(r.fehler);
           ergebnisse.push({ spieler: s.id, einsatz: r.e, gewinn: r.g });
           summe += r.g;
@@ -1861,7 +1871,7 @@
         if (f.ende) daten.ende = f.ende;
       }
       summe = Math.round(summe * 100) / 100;
-      if (Math.abs(summe) >= 0.005 && !f.ignorieren) return this._zeigeFehler(`Die Gewinne ergeben ${eur(summe)} statt 0 €. Korrigieren oder „Trotzdem speichern“ anhaken.`);
+      if (Math.abs(summe) >= 0.005 && !f.ignorieren) return this._zeigeFehler(`Die Endstände sind ${eur(Math.abs(summe)).replace(/^[+−]/, "")} ${summe > 0 ? "höher" : "niedriger"} als die Einsätze. Korrigieren oder „Trotzdem speichern“ anhaken.`);
       if (f.id) daten.id = f.id;
       f.busy = true; f.fehler = "";
       const btn = this._modal.querySelector("#speichern");

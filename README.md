@@ -61,7 +61,7 @@ type: custom:mg-poker-dashboard
 
 Oben rechts wechselt der Umschalter zwischen **Übersicht** und **Alle Spiele**.
 
-Über **Spieltag eintragen** öffnet sich direkt in der Karte ein Dialog für Datum, Uhrzeiten, Teilnehmer, Einsatz und Gewinn. Der ±-Knopf neben dem Gewinnfeld macht Verluste negativ (praktisch auf dem Handy). Jeder Spieltag lässt sich über ✎ in „Alle Spiele“ (oder „Bearbeiten“ beim letzten Spieltag) im selben Dialog ändern oder löschen. Für den Ort schlägt die Karte bisher verwendete Orte vor; „Alle Spiele“ lässt sich nach Ort filtern.
+Über **Spieltag eintragen** öffnet sich direkt in der Karte ein Dialog für Datum, Uhrzeiten, Teilnehmer, Einsatz und Endstand. Der Gewinn (Endstand − Einsatz) wird live berechnet; ein leerer Endstand zählt als 0. Die Kasse wird geprüft: Einsätze und Endstände müssen zusammen gleich hoch sein. Jeder Spieltag lässt sich über ✎ in „Alle Spiele“ (oder „Bearbeiten“ beim letzten Spieltag) im selben Dialog ändern oder löschen. Für den Ort schlägt die Karte bisher verwendete Orte vor; „Alle Spiele“ lässt sich nach Ort filtern.
 
 ## Weitere Wege zum Eintragen
 
