@@ -18,6 +18,8 @@ from homeassistant.core import callback
 from homeassistant.helpers.selector import (
     BooleanSelector,
     DateSelector,
+    EntitySelector,
+    EntitySelectorConfig,
     NumberSelector,
     NumberSelectorConfig,
     NumberSelectorMode,
@@ -30,7 +32,7 @@ from homeassistant.helpers.selector import (
 )
 from homeassistant.util import dt as dt_util
 
-from .const import CONF_IMPORT_PFAD, CONF_SPIELER, DOMAIN
+from .const import CONF_IMPORT_PFAD, CONF_SPIELER, CONF_TERMINE, DOMAIN, TERMINE_STANDARD
 from .data import PokerData, fmt_eur
 
 STANDARD_EINSATZ = 20
@@ -120,7 +122,7 @@ class PokerOptionsFlow(OptionsFlow):
             step_id="init",
             menu_options=[
                 "spieltag", "spieler_hinzufuegen", "spieler_verwalten",
-                "letzten_loeschen",
+                "termine", "letzten_loeschen",
             ],
         )
 
@@ -208,7 +210,7 @@ class PokerOptionsFlow(OptionsFlow):
                     k.get("blinds") or "",
                     date.fromisoformat(k["ende_datum"]) if k.get("ende_datum") else None,
                 )
-                return self.async_create_entry(data={})
+                return self.async_create_entry(data=dict(self.config_entry.options))
 
         felder: dict[Any, Any] = {}
         for name in namen.values():
@@ -242,7 +244,7 @@ class PokerOptionsFlow(OptionsFlow):
                 self.hass.config_entries.async_schedule_reload(
                     self.config_entry.entry_id
                 )
-                return self.async_create_entry(data={})
+                return self.async_create_entry(data=dict(self.config_entry.options))
         return self.async_show_form(
             step_id="spieler_hinzufuegen",
             data_schema=vol.Schema({vol.Required("name"): TextSelector()}),
@@ -258,7 +260,7 @@ class PokerOptionsFlow(OptionsFlow):
             for pid, sp in self._data.spieler.items():
                 sp["aktiv"] = pid in aktiv
             await self._data.async_save()
-            return self.async_create_entry(data={})
+            return self.async_create_entry(data=dict(self.config_entry.options))
         schema = vol.Schema(
             {
                 vol.Optional("aktiv"): SelectSelector(
@@ -280,6 +282,54 @@ class PokerOptionsFlow(OptionsFlow):
             ),
         )
 
+    # -------------------------------------------------- Termine aus Kalender
+    async def async_step_termine(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        aktuell = {**TERMINE_STANDARD, **self.config_entry.options.get(CONF_TERMINE, {})}
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            runde = (user_input.get("titel_runde") or "").strip()
+            home = (user_input.get("titel_home") or "").strip()
+            if user_input.get("aktiv", True) and not runde and not home:
+                errors["base"] = "kein_titel"
+            else:
+                neu = {
+                    "aktiv": bool(user_input.get("aktiv", True)),
+                    "kalender": list(user_input.get("kalender") or []),
+                    "titel_runde": runde,
+                    "titel_home": home,
+                    "anzahl": int(user_input.get("anzahl") or 3),
+                    "tage": int(user_input.get("tage") or 120),
+                }
+                return self.async_create_entry(
+                    data={**self.config_entry.options, CONF_TERMINE: neu}
+                )
+        schema = vol.Schema(
+            {
+                vol.Optional("aktiv"): BooleanSelector(),
+                vol.Optional("kalender"): EntitySelector(
+                    EntitySelectorConfig(domain="calendar", multiple=True)
+                ),
+                vol.Optional("titel_runde"): TextSelector(),
+                vol.Optional("titel_home"): TextSelector(),
+                vol.Optional("anzahl"): NumberSelector(
+                    NumberSelectorConfig(min=1, max=6, step=1, mode=NumberSelectorMode.SLIDER)
+                ),
+                vol.Optional("tage"): NumberSelector(
+                    NumberSelectorConfig(
+                        min=7, max=365, step=1, mode=NumberSelectorMode.BOX,
+                        unit_of_measurement="Tage",
+                    )
+                ),
+            }
+        )
+        return self.async_show_form(
+            step_id="termine",
+            data_schema=self.add_suggested_values_to_schema(schema, user_input or aktuell),
+            errors=errors,
+        )
+
     # -------------------------------------------------- Löschen
     async def async_step_letzten_loeschen(
         self, user_input: dict[str, Any] | None = None
@@ -291,7 +341,7 @@ class PokerOptionsFlow(OptionsFlow):
         if user_input is not None:
             if user_input.get("bestaetigen"):
                 await self._data.async_letzten_loeschen()
-                return self.async_create_entry(data={})
+                return self.async_create_entry(data=dict(self.config_entry.options))
             errors["bestaetigen"] = "nicht_bestaetigt"
         info = self._data.spieltag_info(letzter)
         zeilen = ", ".join(

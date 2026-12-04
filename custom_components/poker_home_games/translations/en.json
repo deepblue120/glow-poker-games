@@ -28,7 +28,8 @@
           "spieltag": "Spieltag eintragen",
           "spieler_hinzufuegen": "Spieler hinzufügen",
           "spieler_verwalten": "Aktive Spieler festlegen",
-          "letzten_loeschen": "Letzten Spieltag löschen"
+          "letzten_loeschen": "Letzten Spieltag löschen",
+          "termine": "Termine aus Kalender"
         }
       },
       "spieltag": {
@@ -71,6 +72,22 @@
         "data": {
           "bestaetigen": "Ja, diesen Spieltag löschen"
         }
+      },
+      "termine": {
+        "title": "Termine aus Kalender",
+        "description": "Die Karte zeigt die nächsten Termine aus deinen Home-Assistant-Kalendern an. Erkannt werden Termine, deren Titel mit einem der Wörter beginnt (mehrere mit Komma trennen, Groß-/Kleinschreibung egal).",
+        "data": {
+          "aktiv": "Nächste Termine auf der Übersicht anzeigen",
+          "kalender": "Kalender (leer = alle Kalender durchsuchen)",
+          "titel_runde": "Termintitel für die Pokerrunde",
+          "titel_home": "Termintitel für andere Home Games",
+          "anzahl": "Anzahl angezeigter Termine",
+          "tage": "Vorschau"
+        },
+        "data_description": {
+          "titel_runde": "z. B. Pokern",
+          "titel_home": "z. B. Pokern UT – der längere passende Titel gewinnt, „Pokern UT“ wird also nicht als Pokerrunde erkannt."
+        }
       }
     },
     "error": {
@@ -80,7 +97,8 @@
       "summe_nicht_null": "Endstände und Einsätze weichen um {summe} € voneinander ab. Bitte prüfen oder „Trotzdem speichern“ anhaken.",
       "name_leer": "Bitte einen Namen eingeben.",
       "name_vorhanden": "Diesen Spieler gibt es schon.",
-      "nicht_bestaetigt": "Bitte bestätigen."
+      "nicht_bestaetigt": "Bitte bestätigen.",
+      "kein_titel": "Bitte mindestens einen Termintitel angeben oder die Anzeige ausschalten."
     },
     "abort": {
       "keine_spieltage": "Es sind noch keine Spieltage gespeichert."

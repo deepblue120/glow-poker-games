@@ -12,7 +12,7 @@
  *   # standard_einsatz: 20
  *   # ich: Marco                  (blendet die Seite „Meine Spiele“ ein)
  *   # ich_titel: Meine Spiele
- *   # termine:                    (nächste Termine aus den HA-Kalendern; false = ausblenden)
+ *   # termine:                    (sonst aus der Integration: Konfigurieren → Termine aus Kalender; false = ausblenden)
  *   #   kalender: calendar.familie  (optional, sonst alle Kalender)
  *   #   anzahl: 3
  *   #   tage: 120
@@ -21,7 +21,7 @@
  *   #     Pokern UT: Home Game
  */
 (() => {
-  const VERSION = "1.13.0";
+  const VERSION = "1.14.0";
   const TAG = "mg-poker-dashboard";
 
   const DEFAULTS = {
@@ -549,16 +549,29 @@
         this._sig = sig;
         this._renderMain();
       }
+      const tkey = JSON.stringify(this._termineCfg());
+      if (tkey !== this._termineKey) {
+        // Einstellungen geändert (Integration oder Karte): sofort neu laden
+        this._termineKey = tkey;
+        this._termineZeit = 0;
+        if (!this._termineCfg()) { this._termine = null; this._renderMain(); }
+      }
       if (this._termineAn() && !this._laedtT && Date.now() - (this._termineZeit || 0) > 15 * 60 * 1000) this._ladeTermine();
     }
 
     // ------------------------------------------------------------ Termine aus Kalender
     _termineCfg() {
-      const t = this._config.termine;
-      if (t === false) return null;
-      const c = typeof t === "object" && t ? t : {};
-      const titel = c.titel && typeof c.titel === "object" ? c.titel : { "Pokern": "Pokerrunde", "Pokern UT": "Home Game" };
-      const kal = c.kalender ? (Array.isArray(c.kalender) ? c.kalender : [c.kalender]) : null;
+      const y = this._config.termine;
+      if (y === false) return null;
+      // YAML in der Karte hat Vorrang, sonst gelten die Einstellungen der Integration
+      const yaml = typeof y === "object" && y && Object.keys(y).length ? y : null;
+      const st = this._hass && this._ent && this._hass.states[this._ent];
+      const integ = (st && st.attributes && st.attributes.termine_einstellungen) || null;
+      if (!yaml && integ && integ.aktiv === false) return null;
+      const c = yaml || integ || {};
+      const titel = c.titel && typeof c.titel === "object" && Object.keys(c.titel).length ? c.titel : { "Pokern": "Pokerrunde", "Pokern UT": "Home Game" };
+      const kalRoh = Array.isArray(c.kalender) ? c.kalender : c.kalender ? [c.kalender] : [];
+      const kal = kalRoh.length ? kalRoh : null;
       return { kalender: kal, anzahl: Math.max(1, Math.min(6, +c.anzahl || 3)), tage: Math.max(1, +c.tage || 120), titel };
     }
 

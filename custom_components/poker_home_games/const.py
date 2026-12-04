@@ -15,6 +15,16 @@ SPIELARTEN = ["cash", "turnier"]
 
 CONF_IMPORT_PFAD = "import_pfad"
 CONF_SPIELER = "spieler"
+CONF_TERMINE = "termine"
+
+TERMINE_STANDARD = {
+    "aktiv": True,
+    "kalender": [],
+    "titel_runde": "Pokern",
+    "titel_home": "Pokern UT",
+    "anzahl": 3,
+    "tage": 120,
+}
 
 SERVICE_SPIELTAG_EINTRAGEN = "spieltag_eintragen"
 SERVICE_LETZTEN_LOESCHEN = "letzten_spieltag_loeschen"

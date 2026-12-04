@@ -20,6 +20,7 @@ from homeassistant.core import (
 )
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import config_validation as cv
+from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.typing import ConfigType
 
 from .const import (
@@ -33,6 +34,7 @@ from .const import (
     SERVICE_SESSIONS_ABRUFEN,
     SERVICE_SESSIONS_IMPORTIEREN,
     SERVICE_ZEITEN_SETZEN,
+    SIGNAL_UPDATE,
     SESSION_ARTEN,
     SPIELARTEN,
     SERVICE_SPIELTAG_BEARBEITEN,
@@ -44,7 +46,7 @@ from .data import PokerData, fmt_eur
 
 KARTE_URL = "/poker_home_games/mg-poker-dashboard.js"
 KARTE_DATEI = Path(__file__).parent / "www" / "mg-poker-dashboard.js"
-KARTE_VERSION = "1.14.0"
+KARTE_VERSION = "1.15.0"
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -373,6 +375,12 @@ async def async_setup_entry(hass: HomeAssistant, entry: PokerConfigEntry) -> boo
 
     entry.runtime_data = data
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+
+    async def optionen_geaendert(hass_: HomeAssistant, _entry: ConfigEntry) -> None:
+        # Sensoren neu schreiben, damit die Karte die neuen Einstellungen sieht
+        async_dispatcher_send(hass_, SIGNAL_UPDATE)
+
+    entry.async_on_unload(entry.add_update_listener(optionen_geaendert))
     return True
 
 

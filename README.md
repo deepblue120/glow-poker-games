@@ -9,7 +9,7 @@ Home-Assistant-Integration für die Ergebnisse von Poker-Home-Games – mit eige
 - Podium, letzter Spieltag, Verlaufsgraph und Rekorde in einer Panel-Karte
 - Übersicht passt im Browser komplett auf einen Bildschirm (ideal für Screenshots)
 - Ewige Tabelle mit Tendenz (Positionswechsel durch die letzten drei Spieltage) und Auswahl Gesamt / einzelne Jahre
-- Nächste Termine aus den Home-Assistant-Kalendern auf der Übersicht (Standard: „Pokern“ = Pokerrunde, „Pokern UT“ = Home Game)
+- Nächste Termine aus den Home-Assistant-Kalendern auf der Übersicht, einstellbar in der Integration (Standard: „Pokern“ = Pokerrunde, „Pokern UT“ = Home Game)
 - Podium umschaltbar: Gesamt, Ø pro Spiel (ab 5 Spielen) oder nach Spielort
 - Uhrzeiten für viele Spieltage auf einmal nachtragen (in „Alle Spiele“, mit Vorlage für alle leeren Felder)
 - Mehrtägige Spieltage (z. B. Trips): Enddatum und optional Tagesergebnisse je Tag; das Gesamtergebnis wird daraus berechnet, in „Alle Spiele“ lassen sich die Tage aufklappen
@@ -58,14 +58,10 @@ type: custom:mg-poker-dashboard
 # entity: sensor.poker_home_games_rangliste   # wird sonst automatisch gefunden
 # ich: Marco                # blendet die Seite „Meine Spiele“ für diesen Spieler ein
 # ich_titel: Meine Spiele
-# termine:                   # Nächste Termine aus den HA-Kalendern (false = ausblenden)
-#   kalender: calendar.familie   # optional, sonst werden alle Kalender durchsucht
-#   anzahl: 3
-#   tage: 120
-#   titel:                   # Terminname -> Anzeige (längster passender Anfang gewinnt)
-#     Pokern: Pokerrunde
-#     Pokern UT: Home Game
+# termine: false            # Terminleiste ausblenden (Einstellungen sonst in der Integration)
 ```
+
+**Nächste Termine:** Einstellungen → Geräte & Dienste → Poker Home Games → **Konfigurieren → Termine aus Kalender**. Dort Kalender (leer = alle), Termintitel für Pokerrunde und Home Game (mehrere mit Komma), Anzahl und Vorschauzeitraum festlegen oder die Leiste ausschalten.
 
 Oben rechts wechselt der Umschalter zwischen **Übersicht** und **Alle Spiele**.
 
@@ -73,7 +69,7 @@ Oben rechts wechselt der Umschalter zwischen **Übersicht** und **Alle Spiele**.
 
 ## Weitere Wege zum Eintragen
 
-- **Einstellungen → Geräte & Dienste → Poker Home Games → Konfigurieren**: Spieltag eintragen, Spieler hinzufügen, aktive Spieler festlegen, letzten Spieltag löschen
+- **Einstellungen → Geräte & Dienste → Poker Home Games → Konfigurieren**: Spieltag eintragen, Spieler hinzufügen, aktive Spieler festlegen, Termine aus Kalender, letzten Spieltag löschen
 - **Aktion** `poker_home_games.spieltag_eintragen`:
 
 ```yaml

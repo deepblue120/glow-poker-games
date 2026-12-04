@@ -11,7 +11,7 @@ from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from . import PokerConfigEntry
-from .const import DOMAIN, SIGNAL_UPDATE
+from .const import CONF_TERMINE, DOMAIN, SIGNAL_UPDATE, TERMINE_STANDARD
 from .data import PokerData
 
 
@@ -54,6 +54,10 @@ class _PokerSensor(SensorEntity):
         raise NotImplementedError
 
 
+def _titel_liste(text: str) -> list[str]:
+    return [t.strip() for t in (text or "").split(",") if t.strip()]
+
+
 class PokerRanglisteSensor(_PokerSensor):
     """Gesamtübersicht – Zustand = Anzahl Spieltage, Details als Attribute."""
 
@@ -63,12 +67,30 @@ class PokerRanglisteSensor(_PokerSensor):
     _attr_state_class = SensorStateClass.MEASUREMENT
     _unrecorded_attributes = frozenset(
         {"rangliste", "letzter_spieltag", "verlauf", "spieler_liste", "orte",
-         "aktualisiert", "anzahl_sessions", "nach_ort", "rekorde", "nach_jahr"}
+         "aktualisiert", "anzahl_sessions", "nach_ort", "rekorde", "nach_jahr",
+         "termine_einstellungen"}
     )
 
     def __init__(self, entry: PokerConfigEntry, data: PokerData) -> None:
         super().__init__(entry, data)
+        self._entry = entry
         self._attr_unique_id = f"{entry.entry_id}_rangliste"
+
+    def _termine(self) -> dict[str, Any]:
+        """Termin-Einstellungen aus den Optionen, so wie die Karte sie braucht."""
+        t = {**TERMINE_STANDARD, **self._entry.options.get(CONF_TERMINE, {})}
+        titel: dict[str, str] = {}
+        for wort in _titel_liste(t["titel_runde"]):
+            titel[wort] = "Pokerrunde"
+        for wort in _titel_liste(t["titel_home"]):
+            titel[wort] = "Home Game"
+        return {
+            "aktiv": t["aktiv"],
+            "kalender": t["kalender"],
+            "titel": titel,
+            "anzahl": t["anzahl"],
+            "tage": t["tage"],
+        }
 
     def _werte_setzen(self) -> None:
         st = self._data.statistik()
@@ -84,6 +106,7 @@ class PokerRanglisteSensor(_PokerSensor):
             "orte": st["orte"],
             "aktualisiert": st["aktualisiert"],
             "anzahl_sessions": st["anzahl_sessions"],
+            "termine_einstellungen": self._termine(),
             "nach_ort": st["nach_ort"],
             "rekorde": st["rekorde"],
             "nach_jahr": st["nach_jahr"],
