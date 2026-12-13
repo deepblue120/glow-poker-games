@@ -29,7 +29,8 @@
           "spieler_hinzufuegen": "Spieler hinzufügen",
           "spieler_verwalten": "Aktive Spieler festlegen",
           "letzten_loeschen": "Letzten Spieltag löschen",
-          "termine": "Termine aus Kalender"
+          "termine": "Termine aus Kalender",
+          "ergebnisbild": "Ergebnisbild fürs Handy"
         }
       },
       "spieltag": {
@@ -87,6 +88,16 @@
         "data_description": {
           "titel_runde": "z. B. Pokern",
           "titel_home": "z. B. Pokern UT – der längere passende Titel gewinnt, „Pokern UT“ wird also nicht als Pokerrunde erkannt."
+        }
+      },
+      "ergebnisbild": {
+        "title": "Ergebnisbild fürs Handy",
+        "description": "Nach jedem neuen Spieltag wird ein Bild mit letztem Spieltag, Jahrestabelle und ewiger Tabelle erstellt und als Benachrichtigung aufs Handy geschickt. Antippen öffnet das Bild, von dort über Teilen an WhatsApp weitergeben. {hinweis}",
+        "data": {
+          "titel": "Überschrift im Bild",
+          "ziele": "Handys, die das Bild bekommen",
+          "nach_aenderung": "Auch nach dem Bearbeiten eines Spieltags schicken",
+          "jetzt_senden": "Beim Speichern einmal zum Testen schicken"
         }
       }
     },
@@ -354,6 +365,20 @@
         "zeiten": {
           "name": "Zeiten",
           "description": "Liste mit id, beginn und ende je Spieltag."
+        }
+      }
+    },
+    "ergebnisbild_erstellen": {
+      "name": "Ergebnisbild erstellen",
+      "description": "Zeichnet das Ergebnisbild neu und gibt seine Adresse zurück."
+    },
+    "ergebnisbild_senden": {
+      "name": "Ergebnisbild senden",
+      "description": "Schickt das aktuelle Ergebnisbild als Benachrichtigung an die eingestellten Handys.",
+      "fields": {
+        "ziele": {
+          "name": "Empfänger",
+          "description": "Optional: Liste von notify-Diensten (sonst die eingestellten Handys)."
         }
       }
     }

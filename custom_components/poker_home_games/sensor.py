@@ -11,7 +11,7 @@ from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from . import PokerConfigEntry
-from .const import CONF_TERMINE, DOMAIN, SIGNAL_UPDATE, TERMINE_STANDARD
+from .const import BILD_DATEI, BILD_URL, CONF_TERMINE, DOMAIN, SIGNAL_UPDATE, TERMINE_STANDARD
 from .data import PokerData
 
 
@@ -68,7 +68,7 @@ class PokerRanglisteSensor(_PokerSensor):
     _unrecorded_attributes = frozenset(
         {"rangliste", "letzter_spieltag", "verlauf", "spieler_liste", "orte",
          "aktualisiert", "anzahl_sessions", "nach_ort", "rekorde", "nach_jahr",
-         "termine_einstellungen"}
+         "termine_einstellungen", "ergebnisbild"}
     )
 
     def __init__(self, entry: PokerConfigEntry, data: PokerData) -> None:
@@ -107,6 +107,11 @@ class PokerRanglisteSensor(_PokerSensor):
             "aktualisiert": st["aktualisiert"],
             "anzahl_sessions": st["anzahl_sessions"],
             "termine_einstellungen": self._termine(),
+            "ergebnisbild": {
+                "url": f"{BILD_URL}/{BILD_DATEI}",
+                "stand": self._data.bild_stand,
+                "titel": self._data.bild_titel,
+            },
             "nach_ort": st["nach_ort"],
             "rekorde": st["rekorde"],
             "nach_jahr": st["nach_jahr"],

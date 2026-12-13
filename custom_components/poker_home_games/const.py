@@ -16,6 +16,12 @@ SPIELARTEN = ["cash", "turnier"]
 CONF_IMPORT_PFAD = "import_pfad"
 CONF_SPIELER = "spieler"
 CONF_TERMINE = "termine"
+CONF_BILD = "ergebnisbild"
+
+BILD_ORDNER = "poker_home_games"        # unter /config
+BILD_DATEI = "ergebnis.png"
+BILD_URL = "/poker_home_games/bild"     # ohne Anmeldung erreichbar (wie /local)
+BILD_STANDARD = {"titel": "Pokerrunde", "ziele": [], "nach_aenderung": False}
 
 TERMINE_STANDARD = {
     "aktiv": True,
@@ -37,3 +43,5 @@ SERVICE_SESSION_LOESCHEN = "session_loeschen"
 SERVICE_SESSIONS_ABRUFEN = "sessions_abrufen"
 SERVICE_SESSIONS_IMPORTIEREN = "sessions_importieren"
 SERVICE_ZEITEN_SETZEN = "zeiten_setzen"
+SERVICE_BILD_ERSTELLEN = "ergebnisbild_erstellen"
+SERVICE_BILD_SENDEN = "ergebnisbild_senden"

@@ -10,6 +10,7 @@ Home-Assistant-Integration für die Ergebnisse von Poker-Home-Games – mit eige
 - Übersicht passt im Browser komplett auf einen Bildschirm (ideal für Screenshots)
 - Ewige Tabelle mit Tendenz (Positionswechsel durch die letzten drei Spieltage) und Auswahl Gesamt / einzelne Jahre
 - Nächste Termine aus den Home-Assistant-Kalendern auf der Übersicht, einstellbar in der Integration (Standard: „Pokern“ = Pokerrunde, „Pokern UT“ = Home Game)
+- Ergebnisbild (letzter Spieltag, Jahrestabelle, ewige Tabelle) nach jedem Spieltag – automatisch aufs Handy und per Teilen-Knopf direkt an WhatsApp & Co.
 - Podium umschaltbar: Gesamt, Ø pro Spiel (ab 5 Spielen) oder nach Spielort
 - Uhrzeiten für viele Spieltage auf einmal nachtragen (in „Alle Spiele“, mit Vorlage für alle leeren Felder)
 - Mehrtägige Spieltage (z. B. Trips): Enddatum und optional Tagesergebnisse je Tag; das Gesamtergebnis wird daraus berechnet, in „Alle Spiele“ lassen sich die Tage aufklappen
@@ -69,7 +70,7 @@ Oben rechts wechselt der Umschalter zwischen **Übersicht** und **Alle Spiele**.
 
 ## Weitere Wege zum Eintragen
 
-- **Einstellungen → Geräte & Dienste → Poker Home Games → Konfigurieren**: Spieltag eintragen, Spieler hinzufügen, aktive Spieler festlegen, Termine aus Kalender, letzten Spieltag löschen
+- **Einstellungen → Geräte & Dienste → Poker Home Games → Konfigurieren**: Spieltag eintragen, Spieler hinzufügen, aktive Spieler festlegen, Termine aus Kalender, Ergebnisbild fürs Handy, letzten Spieltag löschen
 - **Aktion** `poker_home_games.spieltag_eintragen`:
 
 ```yaml
@@ -93,6 +94,18 @@ data:
 - **Import aus Tracking-App:** In „Meine Spiele“ → „Aus App importieren“ den Export (Tabelle mit `id`, `starttime`, `endtime`, `location`, `type`, `cashout`, `totalprofit` …) einfügen. Bereits importierte IDs werden übersprungen; Einsatz = Cashout − Ergebnis (inkl. Rebuys). Als Aktion: `poker_home_games.sessions_importieren` mit `text`.
 - **Aktionen** `poker_home_games.session_eintragen`, `session_bearbeiten`, `session_loeschen`, `sessions_abrufen` für eigene Sessions außerhalb der Runde (Felder: `datum`, `beginn`, `ende`, `art` = casino/home_game/online/sonstiges, `spielart` = cash/turnier, `blinds`, `ort`, `einsatz`, `gewinn`, `notiz`)
 - **Aktion** `poker_home_games.spieltage_abrufen` liefert alle Spieltage mit Einzelergebnissen als Antwort (nutzt die Karte für „Alle Spiele“)
+
+## Ergebnisbild für WhatsApp
+
+Nach jedem gespeicherten Spieltag zeichnet die Integration ein Bild im Glow-Stil mit dem letzten Spieltag, der Tabelle des Jahres und der ewigen Tabelle.
+
+- **Aufs Handy:** Konfigurieren → **Ergebnisbild fürs Handy** → Handy(s) mit Companion-App auswählen. Nach jedem neuen Spieltag kommt eine Benachrichtigung mit dem Bild; antippen öffnet es, von dort *Teilen → WhatsApp*. Optional auch nach Änderungen, und beim Speichern einmal zum Testen.
+- **In der Karte:** Der Teilen-Knopf neben dem + öffnet am Handy direkt das Teilen-Menü mit dem Bild. Ohne Teilen-Menü (z. B. am PC) wird das Bild geöffnet.
+- **Aktionen:** `poker_home_games.ergebnisbild_erstellen` (zeichnet neu, liefert die Adresse) und `poker_home_games.ergebnisbild_senden` (optional `ziele`).
+
+Das Bild liegt unter `/config/poker_home_games/ergebnis.png` und ist – wie Dateien unter `/local` – über `/poker_home_games/bild/ergebnis.png` ohne Anmeldung abrufbar, damit das Handy es in der Benachrichtigung anzeigen kann.
+
+Schriften: Inter (SIL Open Font License 1.1) und ein Ausschnitt aus DejaVu Sans für die Kartensymbole, Lizenzen im Ordner `fonts`.
 
 ## Entitäten
 

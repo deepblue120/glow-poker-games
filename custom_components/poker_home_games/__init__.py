@@ -13,6 +13,7 @@ from homeassistant.components.http import StaticPathConfig
 from homeassistant.config_entries import ConfigEntry, ConfigEntryState
 from homeassistant.const import Platform
 from homeassistant.core import (
+    Event,
     HomeAssistant,
     ServiceCall,
     ServiceResponse,
@@ -21,9 +22,20 @@ from homeassistant.core import (
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.dispatcher import async_dispatcher_send
+from homeassistant.helpers.network import NoURLAvailableError, get_url
+from homeassistant.util import dt as dt_util
 from homeassistant.helpers.typing import ConfigType
 
 from .const import (
+    BILD_DATEI,
+    BILD_ORDNER,
+    BILD_STANDARD,
+    BILD_URL,
+    CONF_BILD,
+    EVENT_SPIELTAG_GEAENDERT,
+    EVENT_SPIELTAG_GESPEICHERT,
+    SERVICE_BILD_ERSTELLEN,
+    SERVICE_BILD_SENDEN,
     CONF_IMPORT_PFAD,
     CONF_SPIELER,
     DOMAIN,
@@ -46,7 +58,7 @@ from .data import PokerData, fmt_eur
 
 KARTE_URL = "/poker_home_games/mg-poker-dashboard.js"
 KARTE_DATEI = Path(__file__).parent / "www" / "mg-poker-dashboard.js"
-KARTE_VERSION = "1.15.1"
+KARTE_VERSION = "1.16.0"
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -214,6 +226,12 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
             [StaticPathConfig(KARTE_URL, str(KARTE_DATEI), True)]
         )
         add_extra_js_url(hass, f"{KARTE_URL}?v={KARTE_VERSION}")
+        # Ergebnisbild: eigener Ordner unter /config, ohne Anmeldung abrufbar
+        ordner = hass.config.path(BILD_ORDNER)
+        await hass.async_add_executor_job(lambda: Path(ordner).mkdir(exist_ok=True))
+        await hass.http.async_register_static_paths(
+            [StaticPathConfig(BILD_URL, ordner, False)]
+        )
 
     async def spieltag_eintragen(call: ServiceCall) -> ServiceResponse:
         data = _poker_data(hass)
@@ -277,6 +295,26 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
             raise ServiceValidationError(f"Spieltag nicht gefunden: {err}") from err
         return {"geaendert": n} if call.return_response else None
 
+    async def bild_erstellen(call: ServiceCall) -> ServiceResponse:
+        data = _poker_data(hass)
+        if not await data.async_bild_erstellen():
+            raise ServiceValidationError("Noch kein Spieltag gespeichert")
+        async_dispatcher_send(hass, SIGNAL_UPDATE)
+        info = {"url": _bild_url(hass, data, absolut=False), "pfad": data.bild_pfad}
+        return info if call.return_response else None
+
+    async def bild_senden(call: ServiceCall) -> ServiceResponse:
+        data = _poker_data(hass)
+        if not await data.async_bild_erstellen():
+            raise ServiceValidationError("Noch kein Spieltag gespeichert")
+        ziele = call.data.get("ziele") or _bild_optionen(hass)["ziele"]
+        if not ziele:
+            raise ServiceValidationError(
+                "Kein Empfänger: unter Konfigurieren → Ergebnisbild ein Handy auswählen"
+            )
+        await _bild_verschicken(hass, data, ziele)
+        return {"gesendet_an": ziele} if call.return_response else None
+
     async def sessions_importieren(call: ServiceCall) -> ServiceResponse:
         try:
             res = await _poker_data(hass).async_sessions_importieren(call.data["text"])
@@ -299,6 +337,10 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
              vol.Optional("beginn"): vol.Any(None, cv.time),
              vol.Optional("ende"): vol.Any(None, cv.time),
          })])}), SupportsResponse.OPTIONAL),
+        (SERVICE_BILD_ERSTELLEN, bild_erstellen, None, SupportsResponse.OPTIONAL),
+        (SERVICE_BILD_SENDEN, bild_senden,
+         vol.Schema({vol.Optional("ziele"): vol.All(cv.ensure_list, [cv.string])}),
+         SupportsResponse.OPTIONAL),
         (SERVICE_SESSIONS_IMPORTIEREN, sessions_importieren,
          vol.Schema({vol.Required("text"): cv.string}), SupportsResponse.OPTIONAL),
     ):
@@ -373,15 +415,93 @@ async def async_setup_entry(hass: HomeAssistant, entry: PokerConfigEntry) -> boo
                 pass
         await data.async_save()
 
+    data.bild_titel = _bild_optionen(hass, entry)["titel"] or "Pokerrunde"
     entry.runtime_data = data
+    await data.async_bild_erstellen()
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
 
     async def optionen_geaendert(hass_: HomeAssistant, _entry: ConfigEntry) -> None:
-        # Sensoren neu schreiben, damit die Karte die neuen Einstellungen sieht
+        # Bildtitel übernehmen, Bild neu zeichnen und Sensoren neu schreiben
+        neu = _bild_optionen(hass_, _entry)["titel"] or "Pokerrunde"
+        if neu != data.bild_titel:
+            data.bild_titel = neu
+            await data.async_bild_erstellen()
         async_dispatcher_send(hass_, SIGNAL_UPDATE)
 
     entry.async_on_unload(entry.add_update_listener(optionen_geaendert))
+
+    async def nach_spieltag(event: Event) -> None:
+        opt = _bild_optionen(hass, entry)
+        if not opt["ziele"]:
+            return
+        if event.event_type == EVENT_SPIELTAG_GEAENDERT and not opt["nach_aenderung"]:
+            return
+        # nur verschicken, wenn es (nach dem Datum) der neueste Spieltag ist
+        letzter = data.letzter_spieltag()
+        if letzter is None or letzter["id"] != event.data.get("id"):
+            return
+        await _bild_verschicken(hass, data, opt["ziele"])
+
+    for typ in (EVENT_SPIELTAG_GESPEICHERT, EVENT_SPIELTAG_GEAENDERT):
+        entry.async_on_unload(hass.bus.async_listen(typ, nach_spieltag))
     return True
+
+
+def _bild_optionen(hass: HomeAssistant, entry: ConfigEntry | None = None) -> dict:
+    if entry is None:
+        entries = hass.config_entries.async_entries(DOMAIN)
+        entry = entries[0] if entries else None
+    opt = entry.options.get(CONF_BILD, {}) if entry else {}
+    return {**BILD_STANDARD, **opt}
+
+
+def _bild_url(hass: HomeAssistant, data: PokerData, absolut: bool) -> str:
+    stand = (data.bild_stand or "").replace(":", "").replace("-", "")[:15]
+    pfad = f"{BILD_URL}/{BILD_DATEI}?v={stand}"
+    if not absolut:
+        return pfad
+    try:
+        return get_url(hass, prefer_external=True) + pfad
+    except NoURLAvailableError:
+        return pfad
+
+
+async def _bild_verschicken(hass: HomeAssistant, data: PokerData, ziele: list[str]) -> None:
+    """Ergebnisbild als Benachrichtigung der Companion-App verschicken (iOS und Android)."""
+    letzter = data.letzter_spieltag()
+    if letzter is None:
+        return
+    info = data.spieltag_info(letzter)
+    sieger = info["ergebnisse"][0] if info["ergebnisse"] else None
+    datum = dt_util.parse_date(info["datum"])
+    text = f"Spieltag vom {datum.strftime('%d.%m.%Y')}" if datum else "Neuer Spieltag"
+    if sieger and sieger["gewinn"] > 0:
+        text += f" · Sieger: {sieger['name']} {fmt_eur(sieger['gewinn'])} €"
+    text += ". Antippen, dann Bild teilen → WhatsApp."
+    url = _bild_url(hass, data, absolut=True)
+    nutzdaten = {
+        "title": f"{data.bild_titel}: neues Ergebnis",
+        "message": text,
+        "data": {
+            # Android
+            "image": url,
+            "clickAction": url,
+            # iOS
+            "attachment": {"url": url, "content-type": "png", "hide-thumbnail": False},
+            "url": url,
+            "group": "poker_home_games",
+            "tag": "poker_ergebnis",
+        },
+    }
+    for ziel in ziele:
+        dienst = ziel.split(".", 1)[-1]
+        if not hass.services.has_service("notify", dienst):
+            _LOGGER.warning("Benachrichtigungsdienst notify.%s gibt es nicht", dienst)
+            continue
+        try:
+            await hass.services.async_call("notify", dienst, nutzdaten, blocking=True)
+        except Exception:  # noqa: BLE001
+            _LOGGER.exception("Ergebnisbild an notify.%s fehlgeschlagen", dienst)
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: PokerConfigEntry) -> bool:

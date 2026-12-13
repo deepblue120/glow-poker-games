@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import copy
 import csv
+import logging
 from datetime import date, datetime, time, timedelta
 from typing import Any
 import uuid
@@ -13,7 +14,10 @@ from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util, slugify
 
+from .bild import erzeuge_bild
 from .const import (
+    BILD_DATEI,
+    BILD_ORDNER,
     CSV_EXPORT,
     CSV_EXPORT_SESSIONS,
     DOMAIN,
@@ -59,6 +63,9 @@ def dauer_stunden(spieltag: dict[str, Any]) -> float | None:
     return round((e - b).total_seconds() / 3600, 2)
 
 
+_LOGGER = logging.getLogger(__name__)
+
+
 class PokerData:
     """Spieler und Spieltage, gespeichert in .storage."""
 
@@ -72,6 +79,27 @@ class PokerData:
         self.sessions: list[dict[str, Any]] = []
         self._statistik: dict[str, Any] | None = None
         self._stand: str = dt_util.utcnow().isoformat()
+        self.bild_titel: str = "Pokerrunde"
+        self.bild_stand: str | None = None
+
+    # ------------------------------------------------------------ Ergebnisbild
+    @property
+    def bild_pfad(self) -> str:
+        return self.hass.config.path(BILD_ORDNER, BILD_DATEI)
+
+    async def async_bild_erstellen(self) -> bool:
+        """Ergebnisbild neu zeichnen (im Hintergrund-Thread)."""
+        stat = copy.deepcopy(self.statistik())
+        try:
+            ok = await self.hass.async_add_executor_job(
+                erzeuge_bild, stat, self.bild_titel, self.bild_pfad
+            )
+        except Exception:  # noqa: BLE001 – ein Bildfehler darf das Speichern nie verhindern
+            _LOGGER.exception("Ergebnisbild konnte nicht erstellt werden")
+            return False
+        if ok:
+            self.bild_stand = dt_util.utcnow().isoformat()
+        return ok
 
     # ------------------------------------------------------------ Speicher
     async def async_load(self) -> None:
@@ -90,6 +118,7 @@ class PokerData:
         )
         snapshot = (copy.deepcopy(self.spieler), self.sortiert(), self.sessions_sortiert())
         await self.hass.async_add_executor_job(self._schreibe_csv, *snapshot)
+        await self.async_bild_erstellen()
         async_dispatcher_send(self.hass, SIGNAL_UPDATE)
 
     def _schreibe_csv(self, spieler: dict, spieltage: list, sessions: list) -> None:

@@ -21,7 +21,7 @@
  *   #     Pokern UT: Home Game
  */
 (() => {
-  const VERSION = "1.15.0";
+  const VERSION = "1.16.0";
   const TAG = "mg-poker-dashboard";
 
   const DEFAULTS = {
@@ -299,6 +299,8 @@
     .termin .ta { display:flex; gap:8px; align-items:center; margin-top:6px; min-width:0; }
     .termin .to { font-size:12px; color:${C.muted}; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; min-width:0; }
     .btn.plus { width:44px; height:44px; padding:0; justify-content:center; font-size:26px; font-weight:400; line-height:1; }
+    .btn.teilen { color:${C.text}; }
+    .btn.teilen:hover { color:${C.gold}; border-color:${C.gold}88; }
     /* Verdichtungsstufen für die Kacheln unten rechts (werden per Skript gesetzt) */
     .paar > .card.d1 .ltab td { padding-top:2px; padding-bottom:2px; }
     .paar > .card.d1 .lstats { margin-top:6px; }
@@ -476,7 +478,10 @@
       .card { padding:16px; border-radius:22px; }
       .stats, .kstats { grid-template-columns:repeat(2,minmax(0,1fr)); }
       .kopf { grid-template-columns:minmax(0,1fr); }
-      .kopf-r { justify-content:space-between; }
+      .kopf-r { justify-content:space-between; flex-wrap:nowrap; gap:8px; }
+      .kopf-r .tabs { flex:1; min-width:0; overflow-x:auto; scrollbar-width:none; }
+      .kopf-r .tab { padding:7px 9px; font-size:13px; white-space:nowrap; }
+      .kopf-r .btn.plus { width:40px; height:40px; flex:none; }
       .paar { grid-template-columns:minmax(0,1fr); }
       .titel { font-size:24px; }
       .podium { gap:8px; }
@@ -573,6 +578,51 @@
         if (!this._termineCfg()) { this._termine = null; this._renderMain(); }
       }
       if (this._termineAn() && !this._laedtT && Date.now() - (this._termineZeit || 0) > 15 * 60 * 1000) this._ladeTermine();
+    }
+
+    // ------------------------------------------------------------ Ergebnisbild teilen
+    _bildInfo() {
+      const st = this._hass && this._ent && this._hass.states[this._ent];
+      const b = st && st.attributes && st.attributes.ergebnisbild;
+      return b && b.url && b.stand ? b : null;
+    }
+
+    _bildUrl() {
+      const b = this._bildInfo();
+      return b ? `${b.url}?v=${encodeURIComponent(b.stand)}` : null;
+    }
+
+    async _ladeBildVor() {
+      // Bild vorab holen: Teilen muss direkt im Klick passieren, sonst blockt der Browser
+      const url = this._bildUrl();
+      if (!url || url === this._bildGeladen) return;
+      this._bildGeladen = url;
+      try {
+        const r = await fetch(url, { cache: "no-store" });
+        if (!r.ok) throw new Error(r.status);
+        const blob = await r.blob();
+        const b = this._bildInfo();
+        const name = `${(b && b.titel) || "Pokerrunde"}.png`.replace(/[^\wäöüÄÖÜß .-]/g, "");
+        this._bildDatei = new File([blob], name, { type: "image/png" });
+      } catch (err) {
+        this._bildDatei = null;
+        this._bildGeladen = null;
+      }
+    }
+
+    _teileBild() {
+      const url = this._bildUrl();
+      if (!url) return;
+      const datei = this._bildDatei;
+      if (datei && navigator.canShare && navigator.canShare({ files: [datei] })) {
+        navigator.share({ files: [datei] }).catch((err) => {
+          if (err && err.name !== "AbortError") window.open(url, "_blank");
+        });
+        return;
+      }
+      // Kein Teilen-Menü verfügbar (z. B. am PC oder in manchen App-Versionen): Bild öffnen
+      window.open(url, "_blank");
+      if (!datei) this._toast("Bild wird geöffnet …");
     }
 
     // ------------------------------------------------------------ Termine aus Kalender
@@ -720,11 +770,16 @@
               <button class="tab ${this._seite === "spiele" ? "an" : ""}" role="tab" aria-selected="${this._seite === "spiele"}" data-seite="spiele">Alle Spiele</button>
               ${this._config.ich ? `<button class="tab ${this._seite === "ich" ? "an" : ""}" role="tab" aria-selected="${this._seite === "ich"}" data-seite="ich">${esc(this._config.ich_titel)}</button>` : ""}
             </div>
+            ${this._seite !== "ich" && this._bildInfo() ? `<button class="btn plus teilen" id="teilen" aria-label="Ergebnisbild teilen" title="Ergebnisbild teilen (z. B. an WhatsApp)">
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="M7.5 7.5 12 3l4.5 4.5"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg></button>` : ""}
             <button class="btn gold plus" id="neu" aria-label="${this._seite === "ich" ? "Session eintragen" : "Spieltag eintragen"}" title="${this._seite === "ich" ? "Session eintragen" : "Spieltag eintragen"}">+</button>
           </div>
         </div>
         ${seite.body}`;
       this._root.querySelector("#neu").addEventListener("click", () => (this._seite === "ich" ? this._oeffneSession() : this._oeffneForm()));
+      const tb = this._root.querySelector("#teilen");
+      if (tb) tb.addEventListener("click", () => this._teileBild());
+      this._ladeBildVor();
       this._root.querySelectorAll("[data-seite]").forEach((b) => b.addEventListener("click", () => {
         if (this._seite === b.dataset.seite) return;
         this._seite = b.dataset.seite;

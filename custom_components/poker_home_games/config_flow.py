@@ -32,7 +32,16 @@ from homeassistant.helpers.selector import (
 )
 from homeassistant.util import dt as dt_util
 
-from .const import CONF_IMPORT_PFAD, CONF_SPIELER, CONF_TERMINE, DOMAIN, TERMINE_STANDARD
+from .const import (
+    BILD_STANDARD,
+    CONF_BILD,
+    CONF_IMPORT_PFAD,
+    CONF_SPIELER,
+    CONF_TERMINE,
+    DOMAIN,
+    SERVICE_BILD_SENDEN,
+    TERMINE_STANDARD,
+)
 from .data import PokerData, fmt_eur
 
 STANDARD_EINSATZ = 20
@@ -122,7 +131,7 @@ class PokerOptionsFlow(OptionsFlow):
             step_id="init",
             menu_options=[
                 "spieltag", "spieler_hinzufuegen", "spieler_verwalten",
-                "termine", "letzten_loeschen",
+                "termine", "ergebnisbild", "letzten_loeschen",
             ],
         )
 
@@ -328,6 +337,55 @@ class PokerOptionsFlow(OptionsFlow):
             step_id="termine",
             data_schema=self.add_suggested_values_to_schema(schema, user_input or aktuell),
             errors=errors,
+        )
+
+    # -------------------------------------------------- Ergebnisbild fürs Handy
+    async def async_step_ergebnisbild(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        aktuell = {**BILD_STANDARD, **self.config_entry.options.get(CONF_BILD, {})}
+        handys = sorted(
+            d for d in self.hass.services.async_services_for_domain("notify")
+            if d.startswith("mobile_app_")
+        )
+        if user_input is not None:
+            neu = {
+                "titel": (user_input.get("titel") or "").strip() or "Pokerrunde",
+                "ziele": [f"notify.{d}" if not d.startswith("notify.") else d
+                          for d in user_input.get("ziele") or []],
+                "nach_aenderung": bool(user_input.get("nach_aenderung")),
+            }
+            if user_input.get("jetzt_senden") and neu["ziele"]:
+                self.hass.async_create_task(
+                    self.hass.services.async_call(
+                        DOMAIN, SERVICE_BILD_SENDEN, {"ziele": neu["ziele"]}
+                    )
+                )
+            return self.async_create_entry(
+                data={**self.config_entry.options, CONF_BILD: neu}
+            )
+        optionen = [
+            SelectOptionDict(value=f"notify.{d}", label=d.removeprefix("mobile_app_").replace("_", " ").title())
+            for d in handys
+        ]
+        schema = vol.Schema(
+            {
+                vol.Optional("titel"): TextSelector(),
+                vol.Optional("ziele"): SelectSelector(
+                    SelectSelectorConfig(options=optionen, multiple=True, mode=SelectSelectorMode.LIST)
+                ),
+                vol.Optional("nach_aenderung"): BooleanSelector(),
+                vol.Optional("jetzt_senden"): BooleanSelector(),
+            }
+        )
+        return self.async_show_form(
+            step_id="ergebnisbild",
+            data_schema=self.add_suggested_values_to_schema(
+                schema, user_input or {**aktuell, "jetzt_senden": False}
+            ),
+            description_placeholders={
+                "hinweis": "" if handys else "Keine Companion-App gefunden – bitte zuerst die Home-Assistant-App auf dem Handy einrichten."
+            },
         )
 
     # -------------------------------------------------- Löschen

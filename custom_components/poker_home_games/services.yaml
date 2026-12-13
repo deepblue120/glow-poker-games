@@ -225,3 +225,12 @@ zeiten_setzen:
       example: '[{"id": "abc123", "beginn": "19:30", "ende": "01:00"}]'
       selector:
         object:
+
+ergebnisbild_erstellen:
+
+ergebnisbild_senden:
+  fields:
+    ziele:
+      example: '["notify.mobile_app_mein_handy"]'
+      selector:
+        object:
