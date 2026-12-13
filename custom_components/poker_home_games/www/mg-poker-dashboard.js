@@ -21,7 +21,7 @@
  *   #     Pokern UT: Home Game
  */
 (() => {
-  const VERSION = "1.14.0";
+  const VERSION = "1.15.0";
   const TAG = "mg-poker-dashboard";
 
   const DEFAULTS = {
@@ -298,6 +298,22 @@
     .seite-uebersicht .termin .tu { font-size:12px; }
     .termin .ta { display:flex; gap:8px; align-items:center; margin-top:6px; min-width:0; }
     .termin .to { font-size:12px; color:${C.muted}; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; min-width:0; }
+    .btn.plus { width:44px; height:44px; padding:0; justify-content:center; font-size:26px; font-weight:400; line-height:1; }
+    /* Verdichtungsstufen für die Kacheln unten rechts (werden per Skript gesetzt) */
+    .paar > .card.d1 .ltab td { padding-top:2px; padding-bottom:2px; }
+    .paar > .card.d1 .lstats { margin-top:6px; }
+    .paar > .card.d1 .lss, .paar > .card.d1 .tile.rk .ts { display:none; }
+    .paar > .card.d2 .ltab { font-size:12px; }
+    .paar > .card.d2 .ltab td { padding-top:1px; padding-bottom:1px; }
+    .paar > .card.d2 .ltab thead { display:none; }
+    .paar > .card.d2 .ls { padding:3px 8px; }
+    .paar > .card.d2 .lsv { font-size:13px; }
+    .paar > .card.d2 .h { margin-bottom:6px; }
+    .paar > .card.d2 .rekorde { gap:5px; }
+    .paar > .card.d2 .tile.rk { padding:4px 8px; }
+    .paar > .card.d3 .lstats { display:none; }
+    .paar > .card.d3 .ltab td { padding-top:0; padding-bottom:0; line-height:1.35; }
+    .paar > .card.d3 .tile.rk .tl { display:none; }
     .hint { font-size:12.5px; color:${C.muted}; margin-top:6px; min-height:16px; }
     .hint b { color:${C.gold}; font-weight:600; }
     .segs { display:inline-flex; gap:4px; align-items:center; flex-wrap:wrap; justify-content:flex-end; text-transform:none; letter-spacing:0; }
@@ -396,7 +412,7 @@
       .seite-uebersicht .termin .ta .art { font-size:11px; padding:1px 6px; }
       .seite-uebersicht .termin .tb { order:4; margin-left:auto; }
       .seite-uebersicht .col:last-child > .fill { flex:1; }
-      .seite-uebersicht .paar > .card { display:flex; flex-direction:column; min-height:0; overflow:auto; }
+      .seite-uebersicht .paar > .card { display:flex; flex-direction:column; min-height:0; overflow:hidden; }
       .seite-uebersicht .paar > .card > * { flex-shrink:0; }
       .seite-uebersicht .paar .ltab td { padding:7px 8px; }
       .seite-uebersicht .paar .aktionen { margin-top:auto; padding-top:10px; }
@@ -704,7 +720,7 @@
               <button class="tab ${this._seite === "spiele" ? "an" : ""}" role="tab" aria-selected="${this._seite === "spiele"}" data-seite="spiele">Alle Spiele</button>
               ${this._config.ich ? `<button class="tab ${this._seite === "ich" ? "an" : ""}" role="tab" aria-selected="${this._seite === "ich"}" data-seite="ich">${esc(this._config.ich_titel)}</button>` : ""}
             </div>
-            <button class="btn gold" id="neu">${this._seite === "ich" ? "＋ Session" : "＋ Spieltag"}</button>
+            <button class="btn gold plus" id="neu" aria-label="${this._seite === "ich" ? "Session eintragen" : "Spieltag eintragen"}" title="${this._seite === "ich" ? "Session eintragen" : "Spieltag eintragen"}">+</button>
           </div>
         </div>
         ${seite.body}`;
@@ -716,7 +732,7 @@
       }));
       if (this._seite === "spiele") this._bindeSpiele();
       else if (this._seite === "ich") this._bindeIch();
-      else this._beobachteChart((w, h) => this._chart(d, w, h));
+      else { this._beobachteChart((w, h) => this._chart(d, w, h)); this._beobachtePaar(); }
       this._root.querySelectorAll("[data-podium]").forEach((b) => b.addEventListener("click", () => {
         this._podiumModus = b.dataset.podium; this._renderMain();
       }));
@@ -752,6 +768,27 @@
           </div>
         </div>`;
       return { stats, body };
+    }
+
+    // Kacheln unten rechts so weit verdichten, dass alles ohne Scrollbalken passt
+    _passeAn() {
+      const karten = this._root.querySelectorAll(".seite-uebersicht .paar > .card");
+      karten.forEach((k) => {
+        k.classList.remove("d1", "d2", "d3");
+        for (const stufe of ["d1", "d2", "d3"]) {
+          if (k.scrollHeight <= k.clientHeight + 1) break;
+          k.classList.add(stufe);
+        }
+      });
+    }
+
+    _beobachtePaar() {
+      if (this._roPaar) this._roPaar.disconnect();
+      const paar = this._root.querySelector(".seite-uebersicht .paar");
+      if (!paar) return;
+      this._roPaar = new ResizeObserver(() => this._passeAn());
+      this._roPaar.observe(paar);
+      this._passeAn();
     }
 
     _beobachteChart(zeichneFn) {
@@ -1636,8 +1673,7 @@
           <thead><tr><th class="links">Spieler</th><th class="num">Einsatz</th><th class="num">Endstand</th><th class="num">Gewinn</th></tr></thead>
           <tbody>${zeilen}</tbody>
         </table></div>
-        <div class="lstats">${stats}</div>
-        <div class="aktionen"><button class="link edit" id="bearbeiten">Bearbeiten</button><button class="link" id="loeschen">Löschen</button></div>`;
+        <div class="lstats">${stats}</div>`;
     }
 
     _chart(d, W = 640, H = 260) {
