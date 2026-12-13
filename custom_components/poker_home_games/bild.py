@@ -120,15 +120,15 @@ class _Zeichner:
 # Höhen der Bausteine
 KOPF_H = 128
 KARTE_KOPF = 64
-ZEILE_H = 50
-TAB_ZEILE_H = 48
+ZEILE_H = 56
+TAB_ZEILE_H = 54
 META_H = 52
-KARTE_ABSTAND = 22
+KARTE_ABSTAND = 26
 FUSS_H = 60
 
 
 def _karte_hoehe(zeilen: int, zeilen_h: float, mit_kopfzeile: bool, mit_meta: bool) -> float:
-    return KARTE_KOPF + (34 if mit_kopfzeile else 0) + zeilen * zeilen_h + (META_H if mit_meta else 0) + 18
+    return KARTE_KOPF + (38 if mit_kopfzeile else 0) + zeilen * zeilen_h + (META_H if mit_meta else 0) + 18
 
 
 def _karte(z: _Zeichner, y: float, h: float, titel: str, rechts: str = "") -> None:
@@ -149,7 +149,7 @@ def _letzter(z: _Zeichner, y: float, l: dict[str, Any]) -> float:
     ky = y + KARTE_KOPF + 10
     for t, x, a in (("SPIELER", x_name, "lm"), ("EINSATZ", x_e, "rm"), ("ENDSTAND", x_s, "rm"), ("GEWINN", x_g, "rm")):
         z.text(x, ky, t, z.f.klein_b, GRAU, a)
-    zy = ky + 24
+    zy = ky + 28
     max_g = max(e["gewinn"] for e in erg)
     for e in erg:
         z.linie(RAND + 20, zy, BREITE - RAND - 20)
@@ -182,7 +182,7 @@ def _tabelle(z: _Zeichner, y: float, titel: str, rechts: str, liste: list[dict[s
     ky = y + KARTE_KOPF + 10
     for t, x, a in (("#", x_platz, "mm"), ("SPIELER", x_name, "lm"), ("SPIELE", x_sp, "rm"), ("BILANZ", x_g, "rm")):
         z.text(x, ky, t, z.f.klein_b, GRAU, a)
-    zy = ky + 24
+    zy = ky + 28
     for e in liste:
         z.linie(RAND + 20, zy, BREITE - RAND - 20)
         mitte = zy + TAB_ZEILE_H / 2

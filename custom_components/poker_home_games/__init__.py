@@ -59,7 +59,7 @@ from .data import PokerData, fmt_eur
 
 KARTE_URL = "/poker_home_games/mg-poker-dashboard.js"
 KARTE_DATEI = Path(__file__).parent / "www" / "mg-poker-dashboard.js"
-KARTE_VERSION = "1.16.1"
+KARTE_VERSION = "1.16.2"
 
 _LOGGER = logging.getLogger(__name__)
 
