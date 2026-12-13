@@ -99,11 +99,11 @@ data:
 
 Nach jedem gespeicherten Spieltag zeichnet die Integration ein Bild im Glow-Stil mit dem letzten Spieltag, der Tabelle des Jahres und der ewigen Tabelle.
 
-- **Aufs Handy:** Konfigurieren → **Ergebnisbild fürs Handy** → Handy(s) mit Companion-App auswählen. Nach jedem neuen Spieltag kommt eine Benachrichtigung mit dem Bild; antippen öffnet es, von dort *Teilen → WhatsApp*. Optional auch nach Änderungen, und beim Speichern einmal zum Testen.
+- **Aufs Handy:** Konfigurieren → **Ergebnisbild fürs Handy** → Handy(s) mit Companion-App auswählen. Nach jedem neuen Spieltag kommt eine Benachrichtigung mit dem Bild; antippen öffnet eine kleine Seite mit dem Knopf **Bild teilen**, der nur die Bilddatei (ohne Link) an WhatsApp & Co. übergibt. Optional auch nach Änderungen, und beim Speichern einmal zum Testen.
 - **In der Karte:** Der Teilen-Knopf neben dem + öffnet am Handy direkt das Teilen-Menü mit dem Bild. Ohne Teilen-Menü (z. B. am PC) wird das Bild geöffnet.
 - **Aktionen:** `poker_home_games.ergebnisbild_erstellen` (zeichnet neu, liefert die Adresse) und `poker_home_games.ergebnisbild_senden` (optional `ziele`).
 
-Das Bild liegt unter `/config/poker_home_games/ergebnis.png` und ist – wie Dateien unter `/local` – über `/poker_home_games/bild/ergebnis.png` ohne Anmeldung abrufbar, damit das Handy es in der Benachrichtigung anzeigen kann.
+Das Bild liegt unter `/config/poker_home_games/ergebnis.png` und ist – wie Dateien unter `/local` – über `/poker_home_games/bild/ergebnis.png` ohne Anmeldung abrufbar, damit das Handy es in der Benachrichtigung anzeigen kann (ebenso die Teilen-Seite `/poker_home_games/teilen`).
 
 Schriften: Inter (SIL Open Font License 1.1) und ein Ausschnitt aus DejaVu Sans für die Kartensymbole, Lizenzen im Ordner `fonts`.
 

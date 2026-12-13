@@ -21,6 +21,7 @@ CONF_BILD = "ergebnisbild"
 BILD_ORDNER = "poker_home_games"        # unter /config
 BILD_DATEI = "ergebnis.png"
 BILD_URL = "/poker_home_games/bild"     # ohne Anmeldung erreichbar (wie /local)
+TEILEN_URL = "/poker_home_games/teilen"  # kleine Seite mit „Bild teilen“-Knopf
 BILD_STANDARD = {"titel": "Pokerrunde", "ziele": [], "nach_aenderung": False}
 
 TERMINE_STANDARD = {

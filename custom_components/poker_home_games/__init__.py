@@ -32,6 +32,7 @@ from .const import (
     BILD_STANDARD,
     BILD_URL,
     CONF_BILD,
+    TEILEN_URL,
     EVENT_SPIELTAG_GEAENDERT,
     EVENT_SPIELTAG_GESPEICHERT,
     SERVICE_BILD_ERSTELLEN,
@@ -58,7 +59,7 @@ from .data import PokerData, fmt_eur
 
 KARTE_URL = "/poker_home_games/mg-poker-dashboard.js"
 KARTE_DATEI = Path(__file__).parent / "www" / "mg-poker-dashboard.js"
-KARTE_VERSION = "1.16.0"
+KARTE_VERSION = "1.16.1"
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -230,7 +231,10 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
         ordner = hass.config.path(BILD_ORDNER)
         await hass.async_add_executor_job(lambda: Path(ordner).mkdir(exist_ok=True))
         await hass.http.async_register_static_paths(
-            [StaticPathConfig(BILD_URL, ordner, False)]
+            [
+                StaticPathConfig(BILD_URL, ordner, False),
+                StaticPathConfig(TEILEN_URL, str(Path(__file__).parent / "www" / "teilen.html"), False),
+            ]
         )
 
     async def spieltag_eintragen(call: ServiceCall) -> ServiceResponse:
@@ -455,9 +459,9 @@ def _bild_optionen(hass: HomeAssistant, entry: ConfigEntry | None = None) -> dic
     return {**BILD_STANDARD, **opt}
 
 
-def _bild_url(hass: HomeAssistant, data: PokerData, absolut: bool) -> str:
+def _bild_url(hass: HomeAssistant, data: PokerData, absolut: bool, seite: bool = False) -> str:
     stand = (data.bild_stand or "").replace(":", "").replace("-", "")[:15]
-    pfad = f"{BILD_URL}/{BILD_DATEI}?v={stand}"
+    pfad = f"{TEILEN_URL}?v={stand}" if seite else f"{BILD_URL}/{BILD_DATEI}?v={stand}"
     if not absolut:
         return pfad
     try:
@@ -477,18 +481,19 @@ async def _bild_verschicken(hass: HomeAssistant, data: PokerData, ziele: list[st
     text = f"Spieltag vom {datum.strftime('%d.%m.%Y')}" if datum else "Neuer Spieltag"
     if sieger and sieger["gewinn"] > 0:
         text += f" · Sieger: {sieger['name']} {fmt_eur(sieger['gewinn'])} €"
-    text += ". Antippen, dann Bild teilen → WhatsApp."
+    text += ". Antippen und „Bild teilen“ wählen."
     url = _bild_url(hass, data, absolut=True)
+    seite = _bild_url(hass, data, absolut=True, seite=True)
     nutzdaten = {
         "title": f"{data.bild_titel}: neues Ergebnis",
         "message": text,
         "data": {
             # Android
             "image": url,
-            "clickAction": url,
+            "clickAction": seite,
             # iOS
             "attachment": {"url": url, "content-type": "png", "hide-thumbnail": False},
-            "url": url,
+            "url": seite,
             "group": "poker_home_games",
             "tag": "poker_ergebnis",
         },

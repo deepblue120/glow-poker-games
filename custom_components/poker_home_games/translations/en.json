@@ -92,7 +92,7 @@
       },
       "ergebnisbild": {
         "title": "Ergebnisbild fürs Handy",
-        "description": "Nach jedem neuen Spieltag wird ein Bild mit letztem Spieltag, Jahrestabelle und ewiger Tabelle erstellt und als Benachrichtigung aufs Handy geschickt. Antippen öffnet das Bild, von dort über Teilen an WhatsApp weitergeben. {hinweis}",
+        "description": "Nach jedem neuen Spieltag wird ein Bild mit letztem Spieltag, Jahrestabelle und ewiger Tabelle erstellt und als Benachrichtigung aufs Handy geschickt. Antippen öffnet eine Seite mit dem Knopf „Bild teilen“ – der gibt nur das Bild (ohne Link) an WhatsApp weiter. {hinweis}",
         "data": {
           "titel": "Überschrift im Bild",
           "ziele": "Handys, die das Bild bekommen",
