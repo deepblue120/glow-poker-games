@@ -674,18 +674,23 @@ class PokerData:
             w["platz"] = platz
         return liste
 
-    def _setze_tendenz(self, liste: list[dict[str, Any]], tage: list[dict[str, Any]]) -> None:
-        """Positionswechsel gegenüber dem Stand vor den letzten drei Spieltagen.
+    def _setze_tendenz(
+        self, liste: list[dict[str, Any]], tage: list[dict[str, Any]], seit_erstem: bool = False
+    ) -> None:
+        """Positionswechsel gegenüber einem früheren Stand.
 
+        Standard (ewige Tabelle): Stand vor den letzten drei Spieltagen.
+        seit_erstem (Jahrestabelle): Stand nach dem ersten Spieltag des Zeitraums.
         tendenz > 0: Plätze gewonnen, < 0: verloren, 0: unverändert,
-        None mit neu=True: vor drei Spieltagen noch nicht in der Tabelle.
-        Bei höchstens drei Spieltagen gibt es keine Tendenz (None, neu=False).
+        None mit neu=True: im Vergleichsstand noch nicht in der Tabelle.
+        Ohne Vergleichsstand gibt es keine Tendenz (None, neu=False).
         """
-        if len(tage) <= self.TENDENZ_SPIELE:
+        basis = tage[:1] if seit_erstem else tage[: -self.TENDENZ_SPIELE]
+        if not basis or len(basis) == len(tage):
             for w in liste:
                 w["tendenz"], w["neu"] = None, False
             return
-        vorher = {w["id"]: w["platz"] for w in self._tabelle_aus(tage[: -self.TENDENZ_SPIELE])}
+        vorher = {w["id"]: w["platz"] for w in self._tabelle_aus(basis)}
         for w in liste:
             alt = vorher.get(w["id"])
             w["tendenz"] = None if alt is None else alt - w["platz"]
@@ -698,8 +703,12 @@ class PokerData:
         ergebnis = {}
         for jahr, liste_tage in sorted(jahre.items(), reverse=True):
             tabelle = self._tabelle_aus(liste_tage)
-            self._setze_tendenz(tabelle, liste_tage)
-            ergebnis[jahr] = {"spieltage": len(liste_tage), "rangliste": tabelle}
+            self._setze_tendenz(tabelle, liste_tage, seit_erstem=True)
+            ergebnis[jahr] = {
+                "spieltage": len(liste_tage),
+                "erster_spieltag": liste_tage[0]["datum"],
+                "rangliste": tabelle,
+            }
         return ergebnis
 
     def _nach_ort(self, tage: list[dict[str, Any]]) -> dict[str, list[dict[str, Any]]]:

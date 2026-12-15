@@ -21,7 +21,7 @@
  *   #     Pokern UT: Home Game
  */
 (() => {
-  const VERSION = "1.16.0";
+  const VERSION = "1.17.0";
   const TAG = "mg-poker-dashboard";
 
   const DEFAULTS = {
@@ -1655,9 +1655,11 @@
     _tabellenDaten(d) {
       const jahre = Object.keys(d.nachJahr || {}).sort().reverse();
       const jahr = this._tabJahr !== "gesamt" && jahre.includes(this._tabJahr) ? this._tabJahr : "gesamt";
-      if (jahr === "gesamt") return { jahr, jahre, liste: d.rangliste, spieltage: d.spieltage };
+      if (jahr === "gesamt") return { jahr, jahre, liste: d.rangliste, spieltage: d.spieltage, seit: "in den letzten drei Spieltagen", vorher: "vor drei Spieltagen" };
       const j = d.nachJahr[jahr];
-      return { jahr, jahre, liste: j.rangliste || [], spieltage: j.spieltage || 0 };
+      const erster = j.erster_spieltag ? datumDe(j.erster_spieltag) : `dem ersten Spieltag ${jahr}`;
+      return { jahr, jahre, liste: j.rangliste || [], spieltage: j.spieltage || 0,
+        seit: `seit dem ersten Spieltag ${jahr} (${erster})`, vorher: `nach dem ersten Spieltag ${jahr}` };
     }
 
     _tabelleKopf(d) {
@@ -1672,12 +1674,12 @@
       return `<div class="h">${titel} <span class="segs"><small>${t.liste.length} Spieler · ${t.spieltage} Spieltage</small>${wahl}</span></div>`;
     }
 
-    _tendenz(x) {
-      if (x.neu) return `<span class="tend neu" title="vor drei Spieltagen noch nicht in der Tabelle">neu</span>`;
+    _tendenz(x, t = { seit: "in den letzten drei Spieltagen", vorher: "vor drei Spieltagen" }) {
+      if (x.neu) return `<span class="tend neu" title="${t.vorher} noch nicht in der Tabelle">neu</span>`;
       if (x.tendenz == null) return `<span class="tend leer"></span>`;
-      if (x.tendenz > 0) return `<span class="tend auf" title="${x.tendenz} ${x.tendenz === 1 ? "Platz" : "Plätze"} gewonnen in den letzten drei Spieltagen">▲${x.tendenz}</span>`;
-      if (x.tendenz < 0) return `<span class="tend ab" title="${-x.tendenz} ${x.tendenz === -1 ? "Platz" : "Plätze"} verloren in den letzten drei Spieltagen">▼${-x.tendenz}</span>`;
-      return `<span class="tend gleich" title="unverändert in den letzten drei Spieltagen">●</span>`;
+      if (x.tendenz > 0) return `<span class="tend auf" title="${x.tendenz} ${x.tendenz === 1 ? "Platz" : "Plätze"} gewonnen ${t.seit}">▲${x.tendenz}</span>`;
+      if (x.tendenz < 0) return `<span class="tend ab" title="${-x.tendenz} ${x.tendenz === -1 ? "Platz" : "Plätze"} verloren ${t.seit}">▼${-x.tendenz}</span>`;
+      return `<span class="tend gleich" title="unverändert ${t.seit}">●</span>`;
     }
 
     _tabelle(d) {
@@ -1692,7 +1694,7 @@
         return `<div class="row">
           <div class="rz">
             <div class="rnr">${x.platz}</div>
-            ${this._tendenz(x)}
+            ${this._tendenz(x, t)}
             <div class="rn">${esc(x.name)}${x.aktiv === false ? '<span class="inaktiv">inaktiv</span>' : ""}</div>
             <div class="rg" style="color:${vz(x.gewinn)}">${eur(x.gewinn)}</div>
           </div>

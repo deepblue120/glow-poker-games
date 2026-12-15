@@ -8,7 +8,7 @@ Home-Assistant-Integration für die Ergebnisse von Poker-Home-Games – mit eige
 - Ewige Tabelle mit Gewinn, Ø pro Spieltag, ROI, Gewinnquote und Gewinn pro Stunde
 - Podium, letzter Spieltag, Verlaufsgraph und Rekorde in einer Panel-Karte
 - Übersicht passt im Browser komplett auf einen Bildschirm (ideal für Screenshots)
-- Ewige Tabelle mit Tendenz (Positionswechsel durch die letzten drei Spieltage) und Auswahl Gesamt / einzelne Jahre
+- Ewige Tabelle mit Tendenz (Positionswechsel durch die letzten drei Spieltage) und Auswahl Gesamt / einzelne Jahre; in der Jahrestabelle zeigt die Tendenz den Platzwechsel seit dem ersten Spieltag des Jahres
 - Nächste Termine aus den Home-Assistant-Kalendern auf der Übersicht, einstellbar in der Integration (Standard: „Pokern“ = Pokerrunde, „Pokern UT“ = Home Game)
 - Ergebnisbild (letzter Spieltag, Jahrestabelle, ewige Tabelle) nach jedem Spieltag – automatisch aufs Handy und per Teilen-Knopf direkt an WhatsApp & Co.
 - Podium umschaltbar: Gesamt, Ø pro Spiel (ab 5 Spielen) oder nach Spielort
