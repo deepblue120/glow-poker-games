@@ -236,7 +236,7 @@ def erzeuge_bild(stat: dict[str, Any], titel: str, ziel: str | Path) -> bool:
     y = _tabelle(z, y, "Ewige Tabelle", f"{stat.get('anzahl_spieltage', 0)} Spieltage", gesamt)
 
     z.text(BREITE / 2, y + FUSS_H / 2 + 4,
-           f"Erstellt am {datetime.now().strftime('%d.%m.%Y, %H:%M')} Uhr · Pfeile: Jahr seit 1. Spieltag, ewig letzte 3 Spieltage",
+           f"Erstellt am {datetime.now().strftime('%d.%m.%Y, %H:%M')} Uhr · Pfeile: Jahr gegenüber Vorjahr, ewig letzte 3 Spieltage",
            z.f.klein, GRAU, "mm")
 
     ziel = Path(ziel)

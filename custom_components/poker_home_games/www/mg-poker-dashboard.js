@@ -21,7 +21,7 @@
  *   #     Pokern UT: Home Game
  */
 (() => {
-  const VERSION = "1.17.0";
+  const VERSION = "1.17.1";
   const TAG = "mg-poker-dashboard";
 
   const DEFAULTS = {
@@ -1657,9 +1657,9 @@
       const jahr = this._tabJahr !== "gesamt" && jahre.includes(this._tabJahr) ? this._tabJahr : "gesamt";
       if (jahr === "gesamt") return { jahr, jahre, liste: d.rangliste, spieltage: d.spieltage, seit: "in den letzten drei Spieltagen", vorher: "vor drei Spieltagen" };
       const j = d.nachJahr[jahr];
-      const erster = j.erster_spieltag ? datumDe(j.erster_spieltag) : `dem ersten Spieltag ${jahr}`;
+      const vj = j.vorjahr || String(Number(jahr) - 1);
       return { jahr, jahre, liste: j.rangliste || [], spieltage: j.spieltage || 0,
-        seit: `seit dem ersten Spieltag ${jahr} (${erster})`, vorher: `nach dem ersten Spieltag ${jahr}` };
+        seit: `gegenüber dem Endplatz ${vj}`, vorher: `${vj}` };
     }
 
     _tabelleKopf(d) {
@@ -1675,7 +1675,7 @@
     }
 
     _tendenz(x, t = { seit: "in den letzten drei Spieltagen", vorher: "vor drei Spieltagen" }) {
-      if (x.neu) return `<span class="tend neu" title="${t.vorher} noch nicht in der Tabelle">neu</span>`;
+      if (x.neu) return `<span class="tend neu" title="${t.vorher} nicht in der Tabelle">neu</span>`;
       if (x.tendenz == null) return `<span class="tend leer"></span>`;
       if (x.tendenz > 0) return `<span class="tend auf" title="${x.tendenz} ${x.tendenz === 1 ? "Platz" : "Plätze"} gewonnen ${t.seit}">▲${x.tendenz}</span>`;
       if (x.tendenz < 0) return `<span class="tend ab" title="${-x.tendenz} ${x.tendenz === -1 ? "Platz" : "Plätze"} verloren ${t.seit}">▼${-x.tendenz}</span>`;

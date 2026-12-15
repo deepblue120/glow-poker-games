@@ -700,16 +700,28 @@ class PokerData:
         jahre: dict[str, list[dict[str, Any]]] = {}
         for tag in tage:
             jahre.setdefault(tag["datum"][:4], []).append(tag)
-        ergebnis = {}
-        for jahr, liste_tage in sorted(jahre.items(), reverse=True):
+        # Tendenz je Jahr: Platz gegenüber dem Endplatz im Vorjahr
+        # (Vorjahr = letztes Jahr davor, in dem gespielt wurde)
+        ergebnis: dict[str, Any] = {}
+        vorjahr: str | None = None
+        vorjahr_plaetze: dict[str, int] | None = None
+        for jahr, liste_tage in sorted(jahre.items()):
             tabelle = self._tabelle_aus(liste_tage)
-            self._setze_tendenz(tabelle, liste_tage, seit_erstem=True)
+            for w in tabelle:
+                if vorjahr_plaetze is None:
+                    w["tendenz"], w["neu"] = None, False
+                else:
+                    alt = vorjahr_plaetze.get(w["id"])
+                    w["tendenz"] = None if alt is None else alt - w["platz"]
+                    w["neu"] = alt is None
             ergebnis[jahr] = {
                 "spieltage": len(liste_tage),
                 "erster_spieltag": liste_tage[0]["datum"],
+                "vorjahr": vorjahr,
                 "rangliste": tabelle,
             }
-        return ergebnis
+            vorjahr, vorjahr_plaetze = jahr, {w["id"]: w["platz"] for w in tabelle}
+        return dict(sorted(ergebnis.items(), reverse=True))
 
     def _nach_ort(self, tage: list[dict[str, Any]]) -> dict[str, list[dict[str, Any]]]:
         """Gewinn und Spiele je Spieler, getrennt nach Spielort."""
