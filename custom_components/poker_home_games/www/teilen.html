@@ -32,7 +32,7 @@
   button:focus-visible { outline: 2px solid #f5b83d; outline-offset: 3px; }
   .hinweis { font-size: 14px; color: #8a90a0; text-align: center; line-height: 1.45; }
   .hinweis b { color: #f2f4f8; }
-  img { width: 100%; max-width: 560px; border-radius: 18px; border: 1px solid rgba(255,255,255,.08); display: block; }
+  img { width: 100%; max-width: 560px; margin-bottom: 14px; border-radius: 18px; border: 1px solid rgba(255,255,255,.08); display: block; }
   .fehler { color: #ff6b6b; }
 </style>
 </head>
@@ -42,32 +42,42 @@
       <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="M7.5 7.5 12 3l4.5 4.5"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>
       <span id="text">Bild wird geladen …</span>
     </button>
-    <div class="hinweis" id="hinweis">Teilt nur das Bild – ohne Link.</div>
+    <div class="hinweis" id="hinweis">Teilt nur die Bilder – ohne Link.</div>
   </div>
   <img id="bild" alt="Ergebnis der Pokerrunde">
+  <img id="spiele" alt="Alle Spieltage der Pokerrunde" hidden>
 <script>
 (() => {
   const v = (new URLSearchParams(location.search).get("v") || String(Date.now())).replace(/[^0-9A-Za-z]/g, "");
   const url = "/poker_home_games/bild/ergebnis.png?v=" + v;
+  const urlSpiele = "/poker_home_games/bild/spiele.png?v=" + v;
   const knopf = document.getElementById("teilen");
   const text = document.getElementById("text");
   const hinweis = document.getElementById("hinweis");
   const bild = document.getElementById("bild");
-  let datei = null;
+  const spiele = document.getElementById("spiele");
+  let dateien = [];
 
   const ohneTeilen = () => {
     knopf.style.display = "none";
-    hinweis.innerHTML = "Lange auf das Bild drücken und <b>Bild teilen</b> bzw. <b>Teilen…</b> wählen – nicht den Teilen-Knopf des Browsers, der würde den Link schicken.";
+    hinweis.innerHTML = "Lange auf ein Bild drücken und <b>Bild teilen</b> bzw. <b>Teilen…</b> wählen – nicht den Teilen-Knopf des Browsers, der würde den Link schicken.";
   };
+  const lade = (u) => fetch(u, { cache: "no-store" }).then((r) => { if (!r.ok) throw new Error(r.status); return r.blob(); });
 
-  fetch(url, { cache: "no-store" })
-    .then((r) => { if (!r.ok) throw new Error(r.status); return r.blob(); })
-    .then((blob) => {
+  Promise.all([lade(url), lade(urlSpiele).catch(() => null)])
+    .then(([blob, blobSpiele]) => {
       bild.src = URL.createObjectURL(blob);
-      datei = new File([blob], "Pokerrunde.png", { type: "image/png" });
-      if (navigator.canShare && navigator.canShare({ files: [datei] })) {
+      dateien = [new File([blob], "Pokerrunde Ergebnis.png", { type: "image/png" })];
+      if (blobSpiele) {
+        spiele.src = URL.createObjectURL(blobSpiele);
+        spiele.hidden = false;
+        dateien.push(new File([blobSpiele], "Pokerrunde alle Spieltage.png", { type: "image/png" }));
+      }
+      // manche Handys teilen nur eine Datei – dann nur das Ergebnisbild
+      if (navigator.canShare && !navigator.canShare({ files: dateien })) dateien = dateien.slice(0, 1);
+      if (navigator.canShare && navigator.canShare({ files: dateien })) {
         knopf.disabled = false;
-        text.textContent = "Bild teilen";
+        text.textContent = dateien.length > 1 ? "Beide Bilder teilen" : "Bild teilen";
       } else {
         ohneTeilen();
       }
@@ -79,9 +89,9 @@
     });
 
   knopf.addEventListener("click", () => {
-    if (!datei) return;
-    // nur die Datei übergeben: kein title, kein text, keine url
-    navigator.share({ files: [datei] }).catch((err) => {
+    if (!dateien.length) return;
+    // nur die Dateien übergeben: kein title, kein text, keine url
+    navigator.share({ files: dateien }).catch((err) => {
       if (err && err.name !== "AbortError") ohneTeilen();
     });
   });

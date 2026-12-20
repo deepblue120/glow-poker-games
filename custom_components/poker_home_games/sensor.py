@@ -11,7 +11,15 @@ from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from . import PokerConfigEntry
-from .const import BILD_DATEI, BILD_URL, CONF_TERMINE, DOMAIN, SIGNAL_UPDATE, TERMINE_STANDARD
+from .const import (
+    BILD_DATEI,
+    BILD_URL,
+    CONF_TERMINE,
+    DOMAIN,
+    SIGNAL_UPDATE,
+    SPIELE_DATEI,
+    TERMINE_STANDARD,
+)
 from .data import PokerData
 
 
@@ -109,6 +117,7 @@ class PokerRanglisteSensor(_PokerSensor):
             "termine_einstellungen": self._termine(),
             "ergebnisbild": {
                 "url": f"{BILD_URL}/{BILD_DATEI}",
+                "spiele_url": f"{BILD_URL}/{SPIELE_DATEI}",
                 "stand": self._data.bild_stand,
                 "titel": self._data.bild_titel,
             },

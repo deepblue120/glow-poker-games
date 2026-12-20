@@ -21,7 +21,7 @@
  *   #     Pokern UT: Home Game
  */
 (() => {
-  const VERSION = "1.17.1";
+  const VERSION = "1.18.0";
   const TAG = "mg-poker-dashboard";
 
   const DEFAULTS = {
@@ -597,15 +597,21 @@
       const url = this._bildUrl();
       if (!url || url === this._bildGeladen) return;
       this._bildGeladen = url;
-      try {
-        const r = await fetch(url, { cache: "no-store" });
+      const b = this._bildInfo();
+      const titel = ((b && b.titel) || "Pokerrunde").replace(/[^\wäöüÄÖÜß .-]/g, "");
+      const lade = async (u, name) => {
+        const r = await fetch(u, { cache: "no-store" });
         if (!r.ok) throw new Error(r.status);
-        const blob = await r.blob();
-        const b = this._bildInfo();
-        const name = `${(b && b.titel) || "Pokerrunde"}.png`.replace(/[^\wäöüÄÖÜß .-]/g, "");
-        this._bildDatei = new File([blob], name, { type: "image/png" });
+        return new File([await r.blob()], name, { type: "image/png" });
+      };
+      try {
+        const dateien = [await lade(url, `${titel} Ergebnis.png`)];
+        if (b && b.spiele_url) {
+          try { dateien.push(await lade(`${b.spiele_url}?v=${encodeURIComponent(b.stand)}`, `${titel} alle Spieltage.png`)); } catch (e) { /* nur Ergebnisbild */ }
+        }
+        this._bildDateien = dateien;
       } catch (err) {
-        this._bildDatei = null;
+        this._bildDateien = null;
         this._bildGeladen = null;
       }
     }
@@ -613,16 +619,18 @@
     _teileBild() {
       const url = this._bildUrl();
       if (!url) return;
-      const datei = this._bildDatei;
-      if (datei && navigator.canShare && navigator.canShare({ files: [datei] })) {
-        navigator.share({ files: [datei] }).catch((err) => {
+      let dateien = this._bildDateien;
+      if (dateien && navigator.canShare && !navigator.canShare({ files: dateien })) dateien = dateien.slice(0, 1);
+      if (dateien && navigator.canShare && navigator.canShare({ files: dateien })) {
+        navigator.share({ files: dateien }).catch((err) => {
           if (err && err.name !== "AbortError") window.open(url, "_blank");
         });
         return;
       }
-      // Kein Teilen-Menü verfügbar (z. B. am PC oder in manchen App-Versionen): Bild öffnen
-      window.open(url, "_blank");
-      if (!datei) this._toast("Bild wird geöffnet …");
+      // Kein Teilen-Menü verfügbar (z. B. am PC oder in manchen App-Versionen): Teilen-Seite mit beiden Bildern öffnen
+      const st = this._bildInfo();
+      window.open(st ? `/poker_home_games/teilen?v=${encodeURIComponent(String(st.stand).replace(/[^0-9T]/g, "").slice(0, 15))}` : url, "_blank");
+      if (!dateien) this._toast("Bilder werden geöffnet …");
     }
 
     // ------------------------------------------------------------ Termine aus Kalender
@@ -770,7 +778,7 @@
               <button class="tab ${this._seite === "spiele" ? "an" : ""}" role="tab" aria-selected="${this._seite === "spiele"}" data-seite="spiele">Alle Spiele</button>
               ${this._config.ich ? `<button class="tab ${this._seite === "ich" ? "an" : ""}" role="tab" aria-selected="${this._seite === "ich"}" data-seite="ich">${esc(this._config.ich_titel)}</button>` : ""}
             </div>
-            ${this._seite !== "ich" && this._bildInfo() ? `<button class="btn plus teilen" id="teilen" aria-label="Ergebnisbild teilen" title="Ergebnisbild teilen (z. B. an WhatsApp)">
+            ${this._seite !== "ich" && this._bildInfo() ? `<button class="btn plus teilen" id="teilen" aria-label="Ergebnisbild teilen" title="Ergebnisbild und alle Spieltage teilen (z. B. an WhatsApp)">
               <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="M7.5 7.5 12 3l4.5 4.5"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg></button>` : ""}
             <button class="btn gold plus" id="neu" aria-label="${this._seite === "ich" ? "Session eintragen" : "Spieltag eintragen"}" title="${this._seite === "ich" ? "Session eintragen" : "Spieltag eintragen"}">+</button>
           </div>

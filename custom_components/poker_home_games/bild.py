@@ -245,3 +245,141 @@ def erzeuge_bild(stat: dict[str, Any], titel: str, ziel: str | Path) -> bool:
     z.ergebnis().save(tmp, "PNG")
     tmp.replace(ziel)
     return True
+
+
+# ---------------------------------------------------------------- Gesamtübersicht aller Spieltage
+SP_ZEILE = 52
+SP_KOPF = 46
+SP_TRENNER = 40
+ZEILE_HELL = (27, 30, 38)      # jede zweite Zeile
+SPALTE_HELL = (33, 37, 47)     # jede zweite Spalte
+KREUZ_HELL = (39, 43, 54)      # helle Zeile × helle Spalte
+PUNKT = (70, 75, 88)
+
+
+def _kurz(z: _Zeichner, text: str, font, max_breite: float) -> str:
+    """Text so kürzen, dass er in die Spalte passt (mit …)."""
+    if z.breite(text, font) <= max_breite:
+        return text
+    while len(text) > 2 and z.breite(text + "…", font) > max_breite:
+        text = text[:-1]
+    return text + "…"
+
+
+def _betrag_kurz(wert: float) -> str:
+    return _eur(wert).replace("±", "").removesuffix(",00")
+
+
+def erzeuge_spiele_bild(tage: list[dict[str, Any]], titel: str, ziel: str | Path) -> bool:
+    """Alle Spieltage als Tabelle: eine Zeile pro Spieltag, pro Spieler nur der Gewinn."""
+    if not tage:
+        return False
+    bilanz: dict[str, float] = {}
+    spiele: dict[str, int] = {}
+    namen: dict[str, str] = {}
+    for t in tage:
+        for e in t["ergebnisse"]:
+            bilanz[e["spieler"]] = bilanz.get(e["spieler"], 0.0) + e["gewinn"]
+            spiele[e["spieler"]] = spiele.get(e["spieler"], 0) + 1
+            namen[e["spieler"]] = e["name"]
+    spieler = sorted(bilanz, key=lambda p: (-bilanz[p], namen[p]))
+    zeilen = sorted(tage, key=lambda t: (t["datum"], t.get("beginn") or ""), reverse=True)
+    jahre = {t["datum"][:4] for t in zeilen}
+
+    karte_oben = RAND + KOPF_H
+    tab_kopf = karte_oben + 22
+    inhalt = SP_KOPF + len(zeilen) * SP_ZEILE + len(jahre) * SP_TRENNER + 8 + SP_ZEILE + 40
+    karte_h = 22 + inhalt + 18
+    hoehe = karte_oben + karte_h + FUSS_H
+
+    z = _Zeichner(int(hoehe))
+    x_datum = RAND + 24
+    x_topf_r = RAND + 234
+    links = x_topf_r + 14
+    rechts = BREITE - RAND - 16
+    sw = (rechts - links) / len(spieler)
+    mitte = lambda i: links + sw * (i + 0.5)  # noqa: E731
+    # Schrift an die Spaltenbreite anpassen (bei vielen Spielern kleiner)
+    faktor = min(1.0, sw / 103)
+    f_wert = _font("Inter-Bold.otf", max(14, 21 * faktor))
+    f_kopf = _font("Inter-SemiBold.otf", max(13, 18 * faktor))
+    f_datum = _font("Inter-SemiBold.otf", 23)
+    f_klein = _font("Inter-Regular.otf", 16)
+    f_topf = _font("Inter-Regular.otf", 20)
+    f_jahr = _font("Inter-Bold.otf", 22)
+
+    # Kopf
+    z.text(RAND + 6, RAND + 44, titel, z.f.titel, TEXT, "lm")
+    z.text(RAND + 6 + z.breite(titel, z.f.titel) + 22, RAND + 46, "♠♥♦♣", z.f.sym, GOLD, "lm")
+    z.text(RAND + 6, RAND + 96, f"Alle Spieltage · {len(zeilen)} Spieltage · Gewinn je Spieler in €", z.f.sub, GRAU, "lm")
+
+    # Karte und Spaltenstreifen
+    z.rect(RAND, karte_oben, BREITE - RAND, karte_oben + karte_h, 26, fill=KARTE, outline=KARTE_RAND)
+    for i in range(1, len(spieler), 2):
+        z.rect(links + sw * i, tab_kopf - 6, links + sw * (i + 1), karte_oben + karte_h - 12, 10, fill=SPALTE_HELL)
+
+    y = tab_kopf
+    z.text(x_datum, y + 16, "DATUM", z.f.klein_b, GRAU, "lm")
+    z.text(x_topf_r, y + 16, "TOPF", z.f.klein_b, GRAU, "rm")
+    for i, p in enumerate(spieler):
+        z.text(mitte(i), y + 16, _kurz(z, namen[p], f_kopf, sw - 8), f_kopf, TEXT, "mm")
+    y += SP_KOPF
+
+    letztes_jahr = None
+    for k, t in enumerate(zeilen):
+        jahr = t["datum"][:4]
+        if jahr != letztes_jahr:
+            z.text(x_datum, y + SP_TRENNER / 2 + 4, jahr, f_jahr, GOLD, "lm")
+            z.linie(x_datum + 64, y + SP_TRENNER / 2 + 4, links - 10)
+            y += SP_TRENNER
+            letztes_jahr = jahr
+        if k % 2 == 0:
+            z.rect(RAND + 12, y + 2, links, y + SP_ZEILE - 2, 10, fill=ZEILE_HELL)
+            z.rect(links - 12, y + 2, links, y + SP_ZEILE - 2, 0, fill=ZEILE_HELL)
+            for i in range(len(spieler)):
+                farbe = KREUZ_HELL if i % 2 == 1 else ZEILE_HELL
+                letzte = i == len(spieler) - 1
+                x1 = BREITE - RAND - 12 if letzte else links + sw * (i + 1)
+                z.rect(links + sw * i, y + 2, x1, y + SP_ZEILE - 2, 10 if letzte else 0, fill=farbe)
+                if letzte:
+                    z.rect(links + sw * i, y + 2, links + sw * i + 12, y + SP_ZEILE - 2, 0, fill=farbe)
+        d = date.fromisoformat(t["datum"])
+        unter = t.get("bezeichnung") or t.get("ort") or ""
+        z.text(x_datum, y + SP_ZEILE / 2 - (8 if unter else 0), f"{WT[d.weekday()][:2]} {d.strftime('%d.%m.')}", f_datum, TEXT, "lm")
+        if unter:
+            z.text(x_datum, y + SP_ZEILE / 2 + 13, _kurz(z, unter, f_klein, x_topf_r - x_datum - 60), f_klein, GRAU, "lm")
+        z.text(x_topf_r, y + SP_ZEILE / 2, f"{t['topf']:.0f}", f_topf, HELLGRAU, "rm")
+        erg = {e["spieler"]: e["gewinn"] for e in t["ergebnisse"]}
+        mx = max(erg.values()) if erg else 0
+        for i, p in enumerate(spieler):
+            if p not in erg:
+                z.text(mitte(i), y + SP_ZEILE / 2, "·", f_topf, PUNKT, "mm")
+                continue
+            g = erg[p]
+            txt = _betrag_kurz(g)
+            if g == mx and mx > 0:
+                bw = min(sw - 4, z.breite(txt, f_wert) + 16)
+                z.rect(mitte(i) - bw / 2, y + 9, mitte(i) + bw / 2, y + SP_ZEILE - 9, 8, fill=(62, 50, 20), outline=(150, 112, 38))
+            z.text(mitte(i), y + SP_ZEILE / 2, txt, f_wert, _farbe(g), "mm")
+        y += SP_ZEILE
+
+    z.linie(RAND + 16, y + 4, BREITE - RAND - 16, fill=PUNKT)
+    y += 8
+    z.text(x_datum, y + SP_ZEILE / 2, "Summe", f_datum, TEXT, "lm")
+    for i, p in enumerate(spieler):
+        z.text(mitte(i), y + SP_ZEILE / 2, _betrag_kurz(round(bilanz[p])), f_wert, _farbe(round(bilanz[p])), "mm")
+    y += SP_ZEILE
+    z.text(x_datum, y + 20, "Spiele", f_topf, GRAU, "lm")
+    for i, p in enumerate(spieler):
+        z.text(mitte(i), y + 20, str(spiele[p]), f_topf, HELLGRAU, "mm")
+
+    z.text(BREITE / 2, hoehe - FUSS_H / 2 - 4,
+           f"Gold = Abendsieger · Punkt = nicht dabei · Topf und Beträge in € · Stand {datetime.now().strftime('%d.%m.%Y')}",
+           z.f.klein, GRAU, "mm")
+
+    ziel = Path(ziel)
+    ziel.parent.mkdir(parents=True, exist_ok=True)
+    tmp = ziel.with_suffix(".tmp.png")
+    z.ergebnis().save(tmp, "PNG")
+    tmp.replace(ziel)
+    return True

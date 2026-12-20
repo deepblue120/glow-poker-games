@@ -97,13 +97,16 @@ data:
 
 ## Ergebnisbild für WhatsApp
 
-Nach jedem gespeicherten Spieltag zeichnet die Integration ein Bild im Glow-Stil mit dem letzten Spieltag, der Tabelle des Jahres und der ewigen Tabelle.
+Nach jedem gespeicherten Spieltag zeichnet die Integration zwei Bilder im Glow-Stil:
 
-- **Aufs Handy:** Konfigurieren → **Ergebnisbild fürs Handy** → Handy(s) mit Companion-App auswählen. Nach jedem neuen Spieltag kommt eine Benachrichtigung mit dem Bild; antippen öffnet eine kleine Seite mit dem Knopf **Bild teilen**, der nur die Bilddatei (ohne Link) an WhatsApp & Co. übergibt. Optional auch nach Änderungen, und beim Speichern einmal zum Testen.
-- **In der Karte:** Der Teilen-Knopf neben dem + öffnet am Handy direkt das Teilen-Menü mit dem Bild. Ohne Teilen-Menü (z. B. am PC) wird das Bild geöffnet.
+- **Ergebnisbild:** letzter Spieltag, Tabelle des Jahres und ewige Tabelle
+- **Alle Spieltage:** eine Zeile pro Spieltag (nach Jahren getrennt), pro Spieler nur der Gewinn, Spieler nach Bilanz sortiert, Abendsieger golden, Summe und Anzahl Spiele unten; Zeilen und Spalten abwechselnd hinterlegt. Bei vielen Spielern werden Schrift und Namen automatisch an die Spaltenbreite angepasst.
+
+- **Aufs Handy:** Konfigurieren → **Ergebnisbild fürs Handy** → Handy(s) mit Companion-App auswählen. Nach jedem neuen Spieltag kommt eine Benachrichtigung mit dem Bild; antippen öffnet eine kleine Seite mit dem Knopf **Bild teilen**, der beide Bilddateien (ohne Link) an WhatsApp & Co. übergibt. Die Benachrichtigung selbst zeigt das Ergebnisbild. Optional auch nach Änderungen, und beim Speichern einmal zum Testen.
+- **In der Karte:** Der Teilen-Knopf neben dem + öffnet am Handy direkt das Teilen-Menü mit beiden Bildern. Ohne Teilen-Menü (z. B. am PC) wird das Bild geöffnet.
 - **Aktionen:** `poker_home_games.ergebnisbild_erstellen` (zeichnet neu, liefert die Adresse) und `poker_home_games.ergebnisbild_senden` (optional `ziele`).
 
-Das Bild liegt unter `/config/poker_home_games/ergebnis.png` und ist – wie Dateien unter `/local` – über `/poker_home_games/bild/ergebnis.png` ohne Anmeldung abrufbar, damit das Handy es in der Benachrichtigung anzeigen kann (ebenso die Teilen-Seite `/poker_home_games/teilen`).
+Die Bilder liegen unter `/config/poker_home_games/` (`ergebnis.png`, `spiele.png`) und sind – wie Dateien unter `/local` – über `/poker_home_games/bild/ergebnis.png` ohne Anmeldung abrufbar, damit das Handy es in der Benachrichtigung anzeigen kann (ebenso die Teilen-Seite `/poker_home_games/teilen`).
 
 Schriften: Inter (SIL Open Font License 1.1) und ein Ausschnitt aus DejaVu Sans für die Kartensymbole, Lizenzen im Ordner `fonts`.
 

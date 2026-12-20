@@ -14,11 +14,12 @@ from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util, slugify
 
-from .bild import erzeuge_bild
+from .bild import erzeuge_bild, erzeuge_spiele_bild
 from .const import (
     BILD_DATEI,
     BILD_ORDNER,
     CSV_EXPORT,
+    SPIELE_DATEI,
     CSV_EXPORT_SESSIONS,
     DOMAIN,
     EVENT_SPIELTAG_GEAENDERT,
@@ -87,13 +88,22 @@ class PokerData:
     def bild_pfad(self) -> str:
         return self.hass.config.path(BILD_ORDNER, BILD_DATEI)
 
+    @property
+    def spiele_pfad(self) -> str:
+        return self.hass.config.path(BILD_ORDNER, SPIELE_DATEI)
+
+    def _bilder_zeichnen(self, stat: dict[str, Any], tage: list[dict[str, Any]]) -> bool:
+        ok = erzeuge_bild(stat, self.bild_titel, self.bild_pfad)
+        if ok:
+            erzeuge_spiele_bild(tage, self.bild_titel, self.spiele_pfad)
+        return ok
+
     async def async_bild_erstellen(self) -> bool:
-        """Ergebnisbild neu zeichnen (im Hintergrund-Thread)."""
+        """Ergebnisbild und Gesamtübersicht neu zeichnen (im Hintergrund-Thread)."""
         stat = copy.deepcopy(self.statistik())
+        tage = [self.spieltag_info(t) for t in self.sortiert()]
         try:
-            ok = await self.hass.async_add_executor_job(
-                erzeuge_bild, stat, self.bild_titel, self.bild_pfad
-            )
+            ok = await self.hass.async_add_executor_job(self._bilder_zeichnen, stat, tage)
         except Exception:  # noqa: BLE001 – ein Bildfehler darf das Speichern nie verhindern
             _LOGGER.exception("Ergebnisbild konnte nicht erstellt werden")
             return False

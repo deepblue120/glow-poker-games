@@ -59,7 +59,7 @@ from .data import PokerData, fmt_eur
 
 KARTE_URL = "/poker_home_games/mg-poker-dashboard.js"
 KARTE_DATEI = Path(__file__).parent / "www" / "mg-poker-dashboard.js"
-KARTE_VERSION = "1.17.1"
+KARTE_VERSION = "1.18.0"
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -304,7 +304,11 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
         if not await data.async_bild_erstellen():
             raise ServiceValidationError("Noch kein Spieltag gespeichert")
         async_dispatcher_send(hass, SIGNAL_UPDATE)
-        info = {"url": _bild_url(hass, data, absolut=False), "pfad": data.bild_pfad}
+        info = {
+            "url": _bild_url(hass, data, absolut=False),
+            "pfad": data.bild_pfad,
+            "spiele_pfad": data.spiele_pfad,
+        }
         return info if call.return_response else None
 
     async def bild_senden(call: ServiceCall) -> ServiceResponse:
